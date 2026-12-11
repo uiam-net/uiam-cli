@@ -6,7 +6,7 @@
 //   - 提示/错误走 stderr；退出码：0=成功，1=语义性失败（探针未授权等），
 //     2=传输/API 错误
 //   - 无交互：非 TTY 漏必填参数立即非 0 退出
-//   - 每个请求带 X-Client: uiam-cli/v0 审计头
+//   - 每个请求带 X-Client: uiam/v0 审计头
 //
 // 令牌纪律：--token 显式传入为第一优先。Agent 模式（2026-12-12）：
 // 环境变量 UIAM_CLIENT_ID/UIAM_CLIENT_SECRET（client_credentials 凭证）
@@ -32,7 +32,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const auditHeader = "uiam-cli/v0"
+const auditHeader = "uiam/v0"
 
 var baseURL string
 
@@ -156,7 +156,7 @@ func mintAgentToken(c *uiam.Client, mc *machineCred) (string, error) {
 
 func agentTokenCachePath(mc *machineCred) string {
 	sum := sha256.Sum256([]byte(mc.id + "\x00" + mc.secret + "\x00" + baseURL))
-	return filepath.Join(os.TempDir(), fmt.Sprintf("uiam-cli-agent-%x.json", sum[:8]))
+	return filepath.Join(os.TempDir(), fmt.Sprintf("uiam-agent-%x.json", sum[:8]))
 }
 
 type agentTokenCacheEntry struct {

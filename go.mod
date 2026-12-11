@@ -1,4 +1,4 @@
-module code.zhenbei.tech/uiam/cli
+module code.zhenbei.tech/uiam/uiam
 
 go 1.22
 
