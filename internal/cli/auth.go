@@ -139,12 +139,24 @@ func newVerifyMfaCmd() *cobra.Command {
 }
 
 // newSelectTenantCmd 登录期租户/空间选择续接（两棵树同构）。
+// 服务端契约（POST /v1/login/select-tenant）：selection-token 免密路径必带
+// identifier；缺 selection-token 的完整重登路径 identifier+password 缺一不可。
+// 参数面先行校验（零请求即参数错 exit 2），live 独立验收实证过缺 identifier
+// 打到服务端才得 400 validation_error 的漂移。
 func newSelectTenantCmd() *cobra.Command {
 	var tenantCode, spaceCode, selectionToken, identifier, password string
 	cmd := &cobra.Command{
 		Use:   "select-tenant",
 		Short: "租户/空间选择续接（接 login 退出码 1 的 selection_token；重签完整令牌）",
 		RunE: func(cmd *cobra.Command, args []string) error {
+			switch {
+			case selectionToken != "" && identifier == "":
+				return fmt.Errorf("auth select-tenant: --selection-token 续接路径必须携带 --identifier（服务端校验，2026-12-11 契约对齐）")
+			case selectionToken == "" && identifier == "":
+				return fmt.Errorf("auth select-tenant: 缺少 --selection-token 时走完整重登路径，必须携带 --identifier 与 --password")
+			case selectionToken == "" && password == "":
+				return fmt.Errorf("auth select-tenant: 缺少 --selection-token 时走完整重登路径，必须携带 --identifier 与 --password")
+			}
 			resp, err := authSelectTenant(cmd.Context(), &authentication.SelectTenantRequest{
 				TenantCode: tenantCode, SpaceCode: spaceCode,
 				SelectionToken: selectionToken, Identifier: identifier, Password: password,
@@ -158,8 +170,8 @@ func newSelectTenantCmd() *cobra.Command {
 	cmd.Flags().StringVar(&tenantCode, "tenant-code", "", "目标租户 code（必填）")
 	cmd.Flags().StringVar(&spaceCode, "space-code", "", "目标空间 code（可选）")
 	cmd.Flags().StringVar(&selectionToken, "selection-token", "", "login 待定态返回的 selection_token（免密路径）")
-	cmd.Flags().StringVar(&identifier, "identifier", "", "重登路径：用户名/邮箱/手机号")
-	cmd.Flags().StringVar(&password, "password", "", "重登路径：密码")
+	cmd.Flags().StringVar(&identifier, "identifier", "", "用户名/邮箱/手机号（必填：selection-token 与重登两路径服务端均校验）")
+	cmd.Flags().StringVar(&password, "password", "", "重登路径密码（缺 selection-token 时必填）")
 	_ = cmd.MarkFlagRequired("tenant-code")
 	return cmd
 }
@@ -328,7 +340,9 @@ func newLogoutAllCmd() *cobra.Command {
 				if err := c.Authentication.LogoutAll(cmd.Context()); err != nil {
 					return fmtError("auth logout-all", err)
 				}
-				return emit(map[string]any{"logout_all": true, "scope": "self"})
+				// 兼容字段：旧成功体带 user_id（本人时为空串），保留之（独立验收
+				// P2——被 scope 替换属漂移）；scope 为新增字段，按兼容契约追加。
+				return emit(map[string]any{"logout_all": true, "user_id": "", "scope": "self"})
 			}
 			c, err := newAdminSession(cmd.Context(), token)
 			if err != nil {
