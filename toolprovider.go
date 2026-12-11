@@ -3,7 +3,7 @@ package main
 import (
 	"github.com/spf13/cobra"
 
-	"code.zhenbei.tech/uiam/sdk-go/agent"
+	"github.com/uiam-net/uiam-sdk-go/agent"
 )
 
 func newToolProviderCmd() *cobra.Command {

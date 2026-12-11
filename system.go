@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"code.zhenbei.tech/uiam/sdk-go/system"
+	"github.com/uiam-net/uiam-sdk-go/system"
 
 	"github.com/spf13/cobra"
 )

@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	uiam "code.zhenbei.tech/uiam/sdk-go"
-	"code.zhenbei.tech/uiam/sdk-go/admin"
-	rest "code.zhenbei.tech/uiam/sdk-go/rest"
+	uiam "github.com/uiam-net/uiam-sdk-go"
+	"github.com/uiam-net/uiam-sdk-go/admin"
+	rest "github.com/uiam-net/uiam-sdk-go/rest"
 
 	"github.com/spf13/cobra"
 )

@@ -3,8 +3,8 @@ package main
 import (
 	"github.com/spf13/cobra"
 
-	"code.zhenbei.tech/uiam/sdk-go/admin"
-	rest "code.zhenbei.tech/uiam/sdk-go/rest"
+	"github.com/uiam-net/uiam-sdk-go/admin"
+	rest "github.com/uiam-net/uiam-sdk-go/rest"
 )
 
 func newWebhookCmd() *cobra.Command {
