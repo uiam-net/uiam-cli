@@ -60,6 +60,11 @@ func newRoot() *cobra.Command {
 		newUserCmd(),
 		newSpaceCmd(),
 		newSessionCmd(),
+		newOrgCmd(),
+		newAuthzCmd(),
+		newWebhookCmd(),
+		newApiKeyCmd(),
+		newToolProviderCmd(),
 	)
 	return root
 }

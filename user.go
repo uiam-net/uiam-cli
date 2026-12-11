@@ -10,7 +10,7 @@ import (
 
 func newUserCmd() *cobra.Command {
 	cmd := &cobra.Command{Use: "user", Short: "用户会话与生命周期"}
-	cmd.AddCommand(newUserPermissionsCmd(), newUserSuspendCmd(), newUserActivateCmd(), newUserImportCmd())
+	cmd.AddCommand(newUserPermissionsCmd(), newUserSuspendCmd(), newUserActivateCmd(), newUserImportCmd(), newUserResetPasswordCmd())
 	return cmd
 }
 
@@ -122,5 +122,33 @@ func newUserImportCmd() *cobra.Command {
 	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("username")
 	_ = cmd.MarkFlagRequired("external-id")
+	return cmd
+}
+
+func newUserResetPasswordCmd() *cobra.Command {
+	var token, user, newPassword string
+	cmd := &cobra.Command{
+		Use:   "reset-password",
+		Short: "管理员重置用户密码（无密码凭证行时新建；200 无响应体）",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := requireToken(token, "user reset-password"); err != nil {
+				return err
+			}
+			c, err := newClient(token)
+			if err != nil {
+				return err
+			}
+			if err := c.Admin.ResetPassword(cmd.Context(), user, newPassword); err != nil {
+				return fmtError("user reset-password", err)
+			}
+			return emit(map[string]any{"user": user, "reset": true})
+		},
+	}
+	cmd.Flags().StringVar(&token, "token", "", "租户管理会话令牌（必填）")
+	cmd.Flags().StringVar(&user, "user", "", "membership uuid（必填）")
+	cmd.Flags().StringVar(&newPassword, "new-password", "", "新密码（必填，6-100）")
+	_ = cmd.MarkFlagRequired("token")
+	_ = cmd.MarkFlagRequired("user")
+	_ = cmd.MarkFlagRequired("new-password")
 	return cmd
 }

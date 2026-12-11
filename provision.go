@@ -10,7 +10,7 @@ import (
 
 func newProvisionCmd() *cobra.Command {
 	cmd := &cobra.Command{Use: "provision", Short: "企业开通编排（/sysv1/tenants）"}
-	cmd.AddCommand(newProvisionTenantCmd(), newProvisionProbeCmd())
+	cmd.AddCommand(newProvisionTenantCmd(), newProvisionProbeCmd(), newProvisionBindAdminCmd())
 	return cmd
 }
 
@@ -88,5 +88,39 @@ func newProvisionProbeCmd() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&token, "token", "", "被测机器令牌（必填）")
 	_ = cmd.MarkFlagRequired("token")
+	return cmd
+}
+
+func newProvisionBindAdminCmd() *cobra.Command {
+	var token, tenantUUID, mode, username, password, email string
+	cmd := &cobra.Command{
+		Use:   "bind-admin",
+		Short: "补绑企业管理员（admin 节 LATER 模式的后续补绑通道）",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := requireToken(token, "provision bind-admin"); err != nil {
+				return err
+			}
+			c, err := newClient(token)
+			if err != nil {
+				return err
+			}
+			resp, err := c.Provision.BindAdmin(cmd.Context(), tenantUUID, &iam.TenantProvisionAdminSpec{
+				Mode: mode, Username: username, Password: password, Email: email,
+			})
+			if err != nil {
+				return fmtError("provision bind-admin", err)
+			}
+			return emit(resp)
+		},
+	}
+	cmd.Flags().StringVar(&token, "token", "", "开通身份令牌（机器或管理会话，必填）")
+	cmd.Flags().StringVar(&tenantUUID, "tenant", "", "租户 uuid（必填）")
+	cmd.Flags().StringVar(&mode, "mode", "NEW", "NEW=建新用户 / LATER=绑定既有")
+	cmd.Flags().StringVar(&username, "username", "", "管理员用户名（必填）")
+	cmd.Flags().StringVar(&password, "password", "", "管理员初始密码")
+	cmd.Flags().StringVar(&email, "email", "", "管理员邮箱")
+	_ = cmd.MarkFlagRequired("token")
+	_ = cmd.MarkFlagRequired("tenant")
+	_ = cmd.MarkFlagRequired("username")
 	return cmd
 }
