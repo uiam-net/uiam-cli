@@ -1,19 +1,28 @@
-// uiam 是 UIAM 的官方操作 CLI（Go，cobra），由 uiam-sdk-go 直接背书：
-// 薄壳原则——flags → SDK 调用 → stdout 纯 JSON，零业务逻辑。
+// UIAM 官方 CLI（Go，cobra），由 uiam-sdk-go 直接背书：薄壳原则——
+// flags → SDK 调用 → stdout 纯 JSON，零业务逻辑。
+//
+// 一份实现、两个受众面二进制（命令分布即最小惊讶：用户拿到的二进制里
+// 没有管理命令可敲）：
+//   - uiam     用户自助：登录/刷新/登出、上下文切换、自己的会话与 API Key
+//   - uiamctl  管理面：系统引导、租户开通、目录/应用/webhook/工具面 + 机器令牌
+//
+// 共享底座（本文件 + 同包命令集）：输出契约、审计头、Agent 机器凭证管线。
+// 注意拆 CLI 不是安全边界——真正的守卫在服务端（机器 token 进不了
+// /v1/user、匿名面只放 init/captcha）；拆的价值是受众降噪与分发面控制。
 //
 // 输出契约（Agent-native，对齐 Cloudflare cf 范式）：
 //   - stdout 仅结构化 JSON（人机双模式，默认机器可消费）
 //   - 提示/错误走 stderr；退出码：0=成功，1=语义性失败（探针未授权等），
 //     2=传输/API 错误
 //   - 无交互：非 TTY 漏必填参数立即非 0 退出
-//   - 每个请求带 X-Client: uiam/v0 审计头
+//   - 每个请求带 X-Client: <二进制名>/v0 审计头
 //
 // 令牌纪律：--token 显式传入为第一优先。Agent 模式（2026-12-12）：
 // 环境变量 UIAM_CLIENT_ID/UIAM_CLIENT_SECRET（client_credentials 凭证）
 // 存在且未给 --token 时，CLI 自动换发短寿命机器令牌——secret 只从环境
 // 读取、绝不落盘；磁盘缓存（0600，tmpdir）只存短寿 access_token（TTL 感知，
 // 剩余 <60s 即弃），UIAM_TOKEN_CACHE=0 可整体关闭缓存。
-package main
+package cli
 
 import (
 	"context"
@@ -32,11 +41,37 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const auditHeader = "uiam/v0"
+// Kind 决定装配哪一个受众面（一份实现，两个二进制）。
+type Kind int
+
+const (
+	User  Kind = iota // uiam：终端用户自助
+	Admin             // uiamctl：管理员/运维/Agent
+)
+
+func (k Kind) name() string {
+	if k == User {
+		return "uiam"
+	}
+	return "uiamctl"
+}
+
+func (k Kind) short() string {
+	if k == User {
+		return "UIAM 用户 CLI（登录/会话/上下文/个人 API Key；stdout 纯 JSON）"
+	}
+	return "UIAM 管理 CLI（系统引导/租户开通/目录与应用管理；stdout 纯 JSON）"
+}
+
+func (k Kind) auditHeader() string { return k.name() + "/v0" }
 
 var baseURL string
 
-func main() {
+var active Kind // 进程生命周期内固定（Main 入口设置）
+
+// Main 是两个二进制 cmd/uiam 与 cmd/uiamctl 的共享入口。
+func Main(k Kind) {
+	active = k
 	root := newRoot()
 	if err := root.Execute(); err != nil {
 		// 错误体也结构化（stdout 保持纯数据，错误走 stderr）。
@@ -52,26 +87,37 @@ func main() {
 
 func newRoot() *cobra.Command {
 	root := &cobra.Command{
-		Use:   "uiam",
-		Short: "UIAM 官方操作 CLI（SDK 封装，stdout 纯 JSON）",
+		Use:   active.name(),
+		Short: active.short(),
 	}
 	root.PersistentFlags().StringVar(&baseURL, "base-url",
 		envOr("UIAM_BASE_URL", "http://127.0.0.1:8081"),
 		"UIAM 服务地址（环境变量 UIAM_BASE_URL）")
+
+	// 会话生命周期命令两个受众面都有（管理员和用户都要登录/登出）。
+	auth := newAuthCmd()
+	root.AddCommand(auth)
+
+	if active == User {
+		// 用户自助：自己的会话与 API Key + 上下文切换 + 我是谁。
+		root.AddCommand(newSessionCmd(), newApiKeyCmd())
+		auth.AddCommand(newSwitchContextCmd(), newMeCmd())
+		return root
+	}
+
+	// 管理面：系统引导/开通/目录/应用/webhook/工具面 + 机器令牌（Agent 用）。
+	auth.AddCommand(newMachineTokenCmd())
 	root.AddCommand(
 		newSystemCmd(),
-		newAuthCmd(),
 		newAppCmd(),
 		newProvisionCmd(),
 		newRoleCmd(),
 		newPermissionsCmd(),
 		newUserCmd(),
 		newSpaceCmd(),
-		newSessionCmd(),
 		newOrgCmd(),
 		newAuthzCmd(),
 		newWebhookCmd(),
-		newApiKeyCmd(),
 		newToolProviderCmd(),
 	)
 	return root
@@ -82,7 +128,7 @@ func newRoot() *cobra.Command {
 // 「令牌纪律」）。extraHeaders 为 k/v 成对的附加头（如 switch-context 的
 // X-Space-Id，2026-12-11 实跑校准：服务端要求该头与 body space_id 一致）。
 func newClient(token string, extraHeaders ...string) (*uiam.Client, error) {
-	headers := map[string]string{"X-Client": auditHeader}
+	headers := map[string]string{"X-Client": active.auditHeader()}
 	for i := 0; i+1 < len(extraHeaders); i += 2 {
 		if extraHeaders[i+1] != "" {
 			headers[extraHeaders[i]] = extraHeaders[i+1]
