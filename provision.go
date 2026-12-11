@@ -3,12 +3,55 @@ package main
 import (
 	"fmt"
 
+	"code.zhenbei.tech/uiam/sdk-go/iam"
+
 	"github.com/spf13/cobra"
 )
 
 func newProvisionCmd() *cobra.Command {
 	cmd := &cobra.Command{Use: "provision", Short: "企业开通编排（/sysv1/tenants）"}
-	cmd.AddCommand(newProvisionProbeCmd())
+	cmd.AddCommand(newProvisionTenantCmd(), newProvisionProbeCmd())
+	return cmd
+}
+
+func newProvisionTenantCmd() *cobra.Command {
+	var token, code, name, adminUsername, adminPassword, adminEmail string
+	cmd := &cobra.Command{
+		Use:   "tenant",
+		Short: "开通租户（幂等键=code；admin 节建管理员；空间缺省 staff+portal）",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := requireToken(token, "provision tenant"); err != nil {
+				return err
+			}
+			c, err := newClient(token)
+			if err != nil {
+				return err
+			}
+			req := &iam.TenantProvisionRequest{Code: code, Name: name}
+			if adminUsername != "" {
+				req.Admin = &iam.TenantProvisionAdminSpec{
+					Mode:     "NEW",
+					Username: adminUsername,
+					Password: adminPassword,
+					Email:    adminEmail,
+				}
+			}
+			resp, err := c.Provision.ProvisionTenant(cmd.Context(), req)
+			if err != nil {
+				return fmt.Errorf("provision tenant: %w", err)
+			}
+			return emit(resp)
+		},
+	}
+	cmd.Flags().StringVar(&token, "token", "", "开通身份令牌（机器或管理会话，必填）")
+	cmd.Flags().StringVar(&code, "code", "", "租户 code（幂等键，^[a-z0-9-_]{3,50}$，必填）")
+	cmd.Flags().StringVar(&name, "name", "", "企业名（必填）")
+	cmd.Flags().StringVar(&adminUsername, "admin-username", "", "管理员用户名（admin 节）")
+	cmd.Flags().StringVar(&adminPassword, "admin-password", "", "管理员初始密码")
+	cmd.Flags().StringVar(&adminEmail, "admin-email", "", "管理员邮箱")
+	_ = cmd.MarkFlagRequired("token")
+	_ = cmd.MarkFlagRequired("code")
+	_ = cmd.MarkFlagRequired("name")
 	return cmd
 }
 
