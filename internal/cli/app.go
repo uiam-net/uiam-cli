@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	uiam "github.com/uiam-net/uiam-sdk-go"
-	"github.com/uiam-net/uiam-sdk-go/admin"
+	"github.com/uiam-net/uiam-sdk-go/management"
 	rest "github.com/uiam-net/uiam-sdk-go/rest"
 
 	"github.com/spf13/cobra"
@@ -33,7 +33,7 @@ func newAppCreateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Admin.CreateApplication(cmd.Context(), &admin.AdminApplicationCreateRequest{
+			resp, err := c.Management.Applications.Create(cmd.Context(), &management.AdminApplicationCreateRequest{
 				Code: code, Name: name, Description: description, AppType: appType,
 				GrantTypes: grants, Scopes: scopes, TokenEndpointAuthMethod: authMethod,
 			})
@@ -86,7 +86,7 @@ code 反查走 GET /admv1/roles（空间级资源）：--space 提供 X-Space-Id
 				}
 				ids = append(ids, id)
 			}
-			resp, err := c.Admin.ReplaceApplicationRoles(cmd.Context(), appUUIDFlag, ids)
+			resp, err := c.Management.Applications.ReplaceRoles(cmd.Context(), appUUIDFlag, ids)
 			if err != nil {
 				return fmtError("app set-roles", err)
 			}
@@ -113,7 +113,7 @@ func resolveRoleRef(ctx context.Context, c *uiam.Client, ref string) (string, er
 	if ref == "" || strings.ContainsAny(ref, " ") {
 		return "", fmt.Errorf("角色引用无效: %q", ref)
 	}
-	page, err := c.Admin.Roles(ctx, rest.PageQuery{Filter: "code==" + ref, Size: 5})
+	page, err := c.Management.Roles.List(ctx, rest.PageQuery{Filter: "code==" + ref, Size: 5})
 	if err != nil {
 		return "", fmtError("resolve role "+ref, err)
 	}
@@ -140,7 +140,7 @@ func newAppResetSecretCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Admin.ResetApplicationSecret(cmd.Context(), app)
+			resp, err := c.Management.Applications.ResetSecret(cmd.Context(), app)
 			if err != nil {
 				return fmtError("app reset-secret", err)
 			}
@@ -174,12 +174,12 @@ func newAppLifecycleCmd(action, short string) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			var resp *admin.AdminApplicationResponse
+			var resp *management.AdminApplicationResponse
 			var err2 error
 			if action == "suspend" {
-				resp, err2 = c.Admin.SuspendApplication(cmd.Context(), app)
+				resp, err2 = c.Management.Applications.Suspend(cmd.Context(), app)
 			} else {
-				resp, err2 = c.Admin.ActivateApplication(cmd.Context(), app)
+				resp, err2 = c.Management.Applications.Activate(cmd.Context(), app)
 			}
 			if err2 != nil {
 				return fmtError("app "+action, err2)
@@ -206,7 +206,7 @@ func newAppTokensCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Admin.ListApplicationTokens(cmd.Context(), app)
+			resp, err := c.Management.Applications.ListTokens(cmd.Context(), app)
 			if err != nil {
 				return fmtError("app tokens", err)
 			}
@@ -232,7 +232,7 @@ func newAppRevokeTokensCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := c.Admin.RevokeApplicationTokens(cmd.Context(), app); err != nil {
+			if err := c.Management.Applications.RevokeTokens(cmd.Context(), app); err != nil {
 				return fmtError("app revoke-tokens", err)
 			}
 			return emit(map[string]any{"app": app, "revoked": true})

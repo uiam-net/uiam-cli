@@ -3,7 +3,7 @@ package cli
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/uiam-net/uiam-sdk-go/admin"
+	"github.com/uiam-net/uiam-sdk-go/management"
 )
 
 func newOrgCmd() *cobra.Command {
@@ -25,7 +25,7 @@ func newOrgCreateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Admin.CreateOrganization(cmd.Context(), &admin.CreateOrganizationRequest{
+			resp, err := c.Management.Organizations.Create(cmd.Context(), &management.CreateOrganizationRequest{
 				TenantID: tenantUUID, ParentID: parent, Type: orgType,
 				Code: code, Name: name, Description: description,
 			})
@@ -62,7 +62,7 @@ func newOrgTreeCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Admin.OrganizationTree(cmd.Context(), tenantUUID)
+			resp, err := c.Management.Organizations.Tree(cmd.Context(), tenantUUID)
 			if err != nil {
 				return fmtError("org tree", err)
 			}
@@ -88,7 +88,7 @@ func newOrgDeleteCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			ok, err := c.Admin.DeleteOrganization(cmd.Context(), org)
+			ok, err := c.Management.Organizations.Delete(cmd.Context(), org)
 			if err != nil {
 				return fmtError("org delete", err)
 			}

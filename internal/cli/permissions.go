@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/uiam-net/uiam-sdk-go/admin"
+	"github.com/uiam-net/uiam-sdk-go/management"
 
 	"github.com/spf13/cobra"
 )
@@ -17,12 +17,12 @@ func newPermissionsCmd() *cobra.Command {
 
 // parsePermItem 解析 "code=name[:type]"（type 缺省 api；name 含 '=' 时用
 // 第一个 '=' 分隔，name 内允许 '='）。
-func parsePermItem(raw string) (admin.SpacePermissionItem, error) {
+func parsePermItem(raw string) (management.SpacePermissionItem, error) {
 	code, name, found := strings.Cut(raw, "=")
 	if !found || code == "" || name == "" {
-		return admin.SpacePermissionItem{}, fmt.Errorf("invalid --item %q（格式 code=name[:type]）", raw)
+		return management.SpacePermissionItem{}, fmt.Errorf("invalid --item %q（格式 code=name[:type]）", raw)
 	}
-	item := admin.SpacePermissionItem{Code: code, Name: name}
+	item := management.SpacePermissionItem{Code: code, Name: name}
 	if typ, namePart, hasType := strings.Cut(name, ":"); hasType && typ != "" && namePart != "" {
 		item.Name, item.Type = namePart, typ
 	}
@@ -39,7 +39,7 @@ func newPermissionsBatchCmd() *cobra.Command {
 			if err := requireToken(token, "permissions batch"); err != nil {
 				return err
 			}
-			parsed := make([]admin.SpacePermissionItem, 0, len(items))
+			parsed := make([]management.SpacePermissionItem, 0, len(items))
 			for _, raw := range items {
 				item, err := parsePermItem(raw)
 				if err != nil {
@@ -51,7 +51,7 @@ func newPermissionsBatchCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Admin.BatchImportPermissions(cmd.Context(), space, parsed)
+			resp, err := c.Management.Permissions.BatchImport(cmd.Context(), space, parsed)
 			if err != nil {
 				return fmt.Errorf("permissions batch: %w", err)
 			}

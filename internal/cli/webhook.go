@@ -3,7 +3,7 @@ package cli
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/uiam-net/uiam-sdk-go/admin"
+	"github.com/uiam-net/uiam-sdk-go/management"
 	rest "github.com/uiam-net/uiam-sdk-go/rest"
 )
 
@@ -28,7 +28,7 @@ func newWebhookCreateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Admin.CreateWebhook(cmd.Context(), &admin.SaveWebhookRequest{
+			resp, err := c.Management.Webhooks.Create(cmd.Context(), &management.SaveWebhookRequest{
 				Name: name, URL: urlStr, Events: events, Secret: secret, ContentType: contentType,
 			})
 			if err != nil {
@@ -62,7 +62,7 @@ func newWebhookListCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Admin.Webhooks(cmd.Context(), rest.PageQuery{Size: 100})
+			resp, err := c.Management.Webhooks.List(cmd.Context(), rest.PageQuery{Size: 100})
 			if err != nil {
 				return fmtError("webhook list", err)
 			}
@@ -87,7 +87,7 @@ func newWebhookToggleCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Admin.ToggleWebhook(cmd.Context(), id, enabled)
+			resp, err := c.Management.Webhooks.Toggle(cmd.Context(), id, enabled)
 			if err != nil {
 				return fmtError("webhook toggle", err)
 			}
@@ -114,7 +114,7 @@ func newWebhookDeliveriesCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Admin.WebhookDeliveries(cmd.Context(), id, rest.PageQuery{Size: 50})
+			resp, err := c.Management.Webhooks.Deliveries(cmd.Context(), id, rest.PageQuery{Size: 50})
 			if err != nil {
 				return fmtError("webhook deliveries", err)
 			}
@@ -140,7 +140,7 @@ func newWebhookDeleteCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := c.Admin.DeleteWebhook(cmd.Context(), id); err != nil {
+			if err := c.Management.Webhooks.Delete(cmd.Context(), id); err != nil {
 				return fmtError("webhook delete", err)
 			}
 			return emit(map[string]any{"webhook": id, "deleted": true})

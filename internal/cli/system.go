@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/uiam-net/uiam-sdk-go/system"
+	"github.com/uiam-net/uiam-sdk-go/platform"
 
 	"github.com/spf13/cobra"
 )
@@ -25,7 +25,7 @@ func newSystemStatusCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			status, err := c.System.Status(cmd.Context())
+			status, err := c.Platform.System.Status(cmd.Context())
 			if err != nil {
 				return fmt.Errorf("system status: %w", err)
 			}
@@ -44,13 +44,13 @@ func newSystemInitCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.System.Init(cmd.Context(), &system.SystemInitRequest{
+			resp, err := c.Platform.System.Init(cmd.Context(), &platform.SystemInitRequest{
 				AdminUsername: username,
 				AdminPassword: password,
 				AdminEmail:    email,
 				AdminName:     displayName,
 			})
-			if errors.Is(err, system.ErrSystemAlreadyInitialized) {
+			if errors.Is(err, platform.ErrSystemAlreadyInitialized) {
 				return emit(map[string]any{
 					"status": "already_initialized",
 				})

@@ -3,8 +3,8 @@ package cli
 import (
 	"fmt"
 
-	"github.com/uiam-net/uiam-sdk-go/authn"
-	"github.com/uiam-net/uiam-sdk-go/portal"
+	"github.com/uiam-net/uiam-sdk-go/account"
+	"github.com/uiam-net/uiam-sdk-go/authentication"
 
 	"github.com/spf13/cobra"
 )
@@ -29,7 +29,7 @@ func newMeCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Auth.Me(cmd.Context())
+			resp, err := c.Authentication.Me(cmd.Context())
 			if err != nil {
 				return fmtError("auth me", err)
 			}
@@ -51,7 +51,7 @@ func newLoginCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Auth.Login(cmd.Context(), &authn.LoginRequest{
+			resp, err := c.Authentication.Login(cmd.Context(), &authentication.LoginRequest{
 				Identifier: identifier, Password: password, TenantCode: tenantCode,
 			})
 			if err != nil {
@@ -84,7 +84,7 @@ func newMachineTokenCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.OIDC.ClientCredentials(cmd.Context(), &authn.ClientCredentialsRequest{
+			resp, err := c.Authentication.OIDC.ClientCredentials(cmd.Context(), &authentication.ClientCredentialsRequest{
 				ClientID: clientID, ClientSecret: clientSecret, Scope: scope,
 			})
 			if err != nil {
@@ -114,7 +114,7 @@ func newSwitchContextCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Context.SwitchContext(cmd.Context(), &portal.SwitchContextRequest{
+			resp, err := c.Account.Context.Switch(cmd.Context(), &account.SwitchContextRequest{
 				TenantID: tenantID, SpaceID: spaceID,
 			})
 			if err != nil {
@@ -141,7 +141,7 @@ func newRefreshCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Auth.Refresh(cmd.Context(), refreshToken)
+			resp, err := c.Authentication.Refresh(cmd.Context(), refreshToken)
 			if err != nil {
 				return fmtError("auth refresh", err)
 			}
@@ -169,7 +169,7 @@ func newLogoutCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := c.Auth.Logout(cmd.Context()); err != nil {
+			if err := c.Authentication.Logout(cmd.Context()); err != nil {
 				return fmtError("logout", err)
 			}
 			return emit(map[string]any{"logout": true})
@@ -192,7 +192,7 @@ func newLogoutAllCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := c.Auth.LogoutAll(cmd.Context(), user); err != nil {
+			if err := c.Authentication.LogoutAll(cmd.Context(), user); err != nil {
 				return fmtError("auth logout-all", err)
 			}
 			return emit(map[string]any{"logout_all": true, "user_id": user})

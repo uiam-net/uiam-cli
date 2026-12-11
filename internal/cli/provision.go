@@ -3,7 +3,7 @@ package cli
 import (
 	"fmt"
 
-	"github.com/uiam-net/uiam-sdk-go/system"
+	"github.com/uiam-net/uiam-sdk-go/platform"
 
 	"github.com/spf13/cobra"
 )
@@ -27,16 +27,16 @@ func newProvisionTenantCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			req := &system.TenantProvisionRequest{Code: code, Name: name}
+			req := &platform.TenantProvisionRequest{Code: code, Name: name}
 			if adminUsername != "" {
-				req.Admin = &system.TenantProvisionAdminSpec{
+				req.Admin = &platform.TenantProvisionAdminSpec{
 					Mode:     "NEW",
 					Username: adminUsername,
 					Password: adminPassword,
 					Email:    adminEmail,
 				}
 			}
-			resp, err := c.Provision.ProvisionTenant(cmd.Context(), req)
+			resp, err := c.Platform.Provision.ProvisionTenant(cmd.Context(), req)
 			if err != nil {
 				return fmt.Errorf("provision tenant: %w", err)
 			}
@@ -75,7 +75,7 @@ func newProvisionProbeCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			probe, err := c.Provision.ProbeAuthorization(cmd.Context(), token)
+			probe, err := c.Platform.Provision.ProbeAuthorization(cmd.Context(), token)
 			if err != nil {
 				return fmt.Errorf("probe indeterminate: %w", err)
 			}
@@ -102,7 +102,7 @@ func newProvisionBindAdminCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Provision.BindAdmin(cmd.Context(), tenantUUID, &system.TenantProvisionAdminSpec{
+			resp, err := c.Platform.Provision.BindAdmin(cmd.Context(), tenantUUID, &platform.TenantProvisionAdminSpec{
 				Mode: mode, Username: username, Password: password, Email: email,
 			})
 			if err != nil {

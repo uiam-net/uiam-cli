@@ -3,7 +3,7 @@ package cli
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/uiam-net/uiam-sdk-go/portal"
+	"github.com/uiam-net/uiam-sdk-go/account"
 )
 
 func newApiKeyCmd() *cobra.Command {
@@ -25,7 +25,7 @@ func newApiKeyCreateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.ApiKeys.Create(cmd.Context(), &portal.CreateApiKeyRequest{
+			resp, err := c.Account.ApiKeys.Create(cmd.Context(), &account.CreateApiKeyRequest{
 				Name: name, ExpiresAt: expiresAt,
 			})
 			if err != nil {
@@ -54,7 +54,7 @@ func newApiKeyListCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.ApiKeys.List(cmd.Context(), portal.ApiKeyListQuery{Size: 100})
+			resp, err := c.Account.ApiKeys.List(cmd.Context(), account.ApiKeyListQuery{Size: 100})
 			if err != nil {
 				return fmtError("apikey list", err)
 			}
@@ -78,7 +78,7 @@ func newApiKeyRevokeCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := c.ApiKeys.Revoke(cmd.Context(), id); err != nil {
+			if err := c.Account.ApiKeys.Revoke(cmd.Context(), id); err != nil {
 				return fmtError("apikey revoke", err)
 			}
 			return emit(map[string]any{"apikey": id, "revoked": true})
@@ -100,7 +100,7 @@ func newApiKeyIntrospectCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.ApiKeys.Introspect(cmd.Context(), apiKey, introspectToken)
+			resp, err := c.Account.ApiKeys.Introspect(cmd.Context(), apiKey, introspectToken)
 			if err != nil {
 				return fmtError("apikey introspect", err)
 			}

@@ -1,7 +1,7 @@
 package cli
 
 import (
-	"github.com/uiam-net/uiam-sdk-go/admin"
+	"github.com/uiam-net/uiam-sdk-go/management"
 	"github.com/uiam-net/uiam-sdk-go/rest"
 
 	"github.com/spf13/cobra"
@@ -36,7 +36,7 @@ X-Tenant-Id 参与绑定校验——与 JWT 租户不符即 403 tenant_mismatch�
 			if err != nil {
 				return err
 			}
-			resp, err := c.Admin.Spaces(cmd.Context(), rest.PageQuery{Size: 100})
+			resp, err := c.Management.Spaces.List(cmd.Context(), rest.PageQuery{Size: 100})
 			if err != nil {
 				return fmtError("space list", err)
 			}
@@ -62,7 +62,7 @@ func newSpaceCreateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Admin.CreateSpace(cmd.Context(), &admin.SpaceCreateRequest{
+			resp, err := c.Management.Spaces.Create(cmd.Context(), &management.SpaceCreateRequest{
 				Code: code, Name: name, Mode: mode, Description: description, Tier: tier,
 			})
 			if err != nil {
