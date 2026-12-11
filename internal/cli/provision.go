@@ -36,7 +36,7 @@ func newProvisionTenantCmd() *cobra.Command {
 					Email:    adminEmail,
 				}
 			}
-			resp, err := c.Platform.Provision.ProvisionTenant(cmd.Context(), req)
+			resp, err := c.Platform.Provision.CreateTenant(cmd.Context(), req)
 			if err != nil {
 				return fmt.Errorf("provision tenant: %w", err)
 			}
