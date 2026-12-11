@@ -55,6 +55,10 @@ func newRoot() *cobra.Command {
 		newAuthCmd(),
 		newAppCmd(),
 		newProvisionCmd(),
+		newRoleCmd(),
+		newPermissionsCmd(),
+		newUserCmd(),
+		newSpaceCmd(),
 	)
 	return root
 }
@@ -115,3 +119,8 @@ func envOr(key, fallback string) string {
 }
 
 var _ = context.Background // 保留导入占位（子命令使用）
+
+// fmtError 统一命令错误包装（what: err）。
+func fmtError(what string, err error) error {
+	return fmt.Errorf("%s: %w", what, err)
+}
