@@ -59,6 +59,7 @@ func newRoot() *cobra.Command {
 		newPermissionsCmd(),
 		newUserCmd(),
 		newSpaceCmd(),
+		newSessionCmd(),
 	)
 	return root
 }

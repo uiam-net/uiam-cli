@@ -10,7 +10,7 @@ import (
 
 func newAuthCmd() *cobra.Command {
 	cmd := &cobra.Command{Use: "auth", Short: "认证与令牌"}
-	cmd.AddCommand(newLoginCmd(), newMachineTokenCmd(), newSwitchContextCmd())
+	cmd.AddCommand(newLoginCmd(), newMachineTokenCmd(), newSwitchContextCmd(), newRefreshCmd(), newLogoutCmd(), newLogoutAllCmd())
 	return cmd
 }
 
@@ -101,5 +101,79 @@ func newSwitchContextCmd() *cobra.Command {
 	cmd.Flags().StringVar(&spaceID, "space-id", "", "目标空间 uuid（必填）")
 	_ = cmd.MarkFlagRequired("tenant-id")
 	_ = cmd.MarkFlagRequired("space-id")
+	return cmd
+}
+
+func newRefreshCmd() *cobra.Command {
+	var refreshToken string
+	cmd := &cobra.Command{
+		Use:   "refresh",
+		Short: "刷新令牌（refresh_token 轮换出新 access_token）",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			c, err := newClient("")
+			if err != nil {
+				return err
+			}
+			resp, err := c.Auth.Refresh(cmd.Context(), refreshToken)
+			if err != nil {
+				return fmtError("auth refresh", err)
+			}
+			return emit(map[string]any{
+				"access_token": resp.AccessToken, "refresh_token": resp.RefreshToken,
+				"token_type": resp.TokenType, "expires_in": resp.ExpiresIn,
+			})
+		},
+	}
+	cmd.Flags().StringVar(&refreshToken, "refresh-token", "", "refresh token（必填）")
+	_ = cmd.MarkFlagRequired("refresh-token")
+	return cmd
+}
+
+func newLogoutCmd() *cobra.Command {
+	var token string
+	cmd := &cobra.Command{
+		Use:   "logout",
+		Short: "登出当前会话（令牌即刻失效）",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := requireToken(token, "logout"); err != nil {
+				return err
+			}
+			c, err := newClient(token)
+			if err != nil {
+				return err
+			}
+			if err := c.Auth.Logout(cmd.Context()); err != nil {
+				return fmtError("logout", err)
+			}
+			return emit(map[string]any{"logout": true})
+		},
+	}
+	cmd.Flags().StringVar(&token, "token", "", "会话令牌（必填）")
+	_ = cmd.MarkFlagRequired("token")
+	return cmd
+}
+
+func newLogoutAllCmd() *cobra.Command {
+	var token, user string
+	cmd := &cobra.Command{
+		Use:   "logout-all",
+		Short: "全端登出（jti 拉黑 + refresh 链断；--user 指定他人需超管）",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := requireToken(token, "auth logout-all"); err != nil {
+				return err
+			}
+			c, err := newClient(token)
+			if err != nil {
+				return err
+			}
+			if err := c.Auth.LogoutAll(cmd.Context(), user); err != nil {
+				return fmtError("auth logout-all", err)
+			}
+			return emit(map[string]any{"logout_all": true, "user_id": user})
+		},
+	}
+	cmd.Flags().StringVar(&token, "token", "", "会话令牌（必填）")
+	cmd.Flags().StringVar(&user, "user", "", "目标用户 id（空 = 当前用户）")
+	_ = cmd.MarkFlagRequired("token")
 	return cmd
 }
