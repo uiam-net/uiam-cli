@@ -4,11 +4,13 @@ import (
 	"fmt"
 
 	"github.com/spf13/cobra"
+
+	iam "code.zhenbei.tech/uiam/sdk-go/iam"
 )
 
 func newUserCmd() *cobra.Command {
 	cmd := &cobra.Command{Use: "user", Short: "用户会话与生命周期"}
-	cmd.AddCommand(newUserPermissionsCmd(), newUserSuspendCmd(), newUserActivateCmd())
+	cmd.AddCommand(newUserPermissionsCmd(), newUserSuspendCmd(), newUserActivateCmd(), newUserImportCmd())
 	return cmd
 }
 
@@ -79,5 +81,46 @@ func newUserLifecycleCmd(action, short string) *cobra.Command {
 	cmd.Flags().StringVar(&tenant, "tenant", "", "租户 code（X-Tenant-Code，跨租户管理时必填）")
 	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("user")
+	return cmd
+}
+
+func newUserImportCmd() *cobra.Command {
+	var token, username, externalID, displayName, password, space string
+	cmd := &cobra.Command{
+		Use:   "import",
+		Short: "存量用户导入（POST /admv1/users/batch 单条；幂等键 external_id）",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := requireToken(token, "user import"); err != nil {
+				return err
+			}
+			var extra []string
+			if space != "" {
+				extra = []string{"X-Space-Id", space}
+			}
+			c, err := newClient(token, extra...)
+			if err != nil {
+				return err
+			}
+			resp, err := c.Admin.BatchImportUsers(cmd.Context(), &iam.BatchImportUsersRequest{
+				Users: []iam.BatchImportUserRequest{{
+					Username: username, ExternalID: externalID,
+					DisplayName: displayName, Password: password,
+				}},
+			})
+			if err != nil {
+				return fmtError("user import", err)
+			}
+			return emit(resp)
+		},
+	}
+	cmd.Flags().StringVar(&token, "token", "", "租户管理会话令牌（必填）")
+	cmd.Flags().StringVar(&username, "username", "", "用户名（必填，租户内唯一）")
+	cmd.Flags().StringVar(&externalID, "external-id", "", "外部系统主键（必填，幂等键）")
+	cmd.Flags().StringVar(&displayName, "display-name", "", "显示名")
+	cmd.Flags().StringVar(&password, "password", "", "初始密码（可选）")
+	cmd.Flags().StringVar(&space, "space", "", "空间 uuid（X-Space-Id；缺省回落租户 default 空间）")
+	_ = cmd.MarkFlagRequired("token")
+	_ = cmd.MarkFlagRequired("username")
+	_ = cmd.MarkFlagRequired("external-id")
 	return cmd
 }
