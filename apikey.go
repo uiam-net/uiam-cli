@@ -3,7 +3,7 @@ package main
 import (
 	"github.com/spf13/cobra"
 
-	"code.zhenbei.tech/uiam/sdk-go/portal"
+	"github.com/uiam-net/uiam-sdk-go/portal"
 )
 
 func newApiKeyCmd() *cobra.Command {

@@ -26,8 +26,8 @@ import (
 	"strings"
 	"time"
 
-	uiam "code.zhenbei.tech/uiam/sdk-go"
-	"code.zhenbei.tech/uiam/sdk-go/authn"
+	uiam "github.com/uiam-net/uiam-sdk-go"
+	"github.com/uiam-net/uiam-sdk-go/authn"
 
 	"github.com/spf13/cobra"
 )

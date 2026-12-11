@@ -3,8 +3,8 @@ package main
 import (
 	"fmt"
 
-	"code.zhenbei.tech/uiam/sdk-go/authn"
-	"code.zhenbei.tech/uiam/sdk-go/portal"
+	"github.com/uiam-net/uiam-sdk-go/authn"
+	"github.com/uiam-net/uiam-sdk-go/portal"
 
 	"github.com/spf13/cobra"
 )

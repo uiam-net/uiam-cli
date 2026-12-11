@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"code.zhenbei.tech/uiam/sdk-go/admin"
+	"github.com/uiam-net/uiam-sdk-go/admin"
 
 	"github.com/spf13/cobra"
 )

@@ -3,7 +3,7 @@ module code.zhenbei.tech/uiam/uiam
 go 1.22
 
 require (
-	code.zhenbei.tech/uiam/sdk-go v0.0.0
+	github.com/uiam-net/uiam-sdk-go v0.0.0
 	github.com/spf13/cobra v1.10.2
 )
 
@@ -13,4 +13,4 @@ require (
 )
 
 // 本地联调：SDK 未发布时直连兄弟仓（发布后移除 replace 即可）。
-replace code.zhenbei.tech/uiam/sdk-go => ../uiam-sdk-go
+replace github.com/uiam-net/uiam-sdk-go => ../uiam-sdk-go
