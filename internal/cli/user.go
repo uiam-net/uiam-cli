@@ -5,7 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/uiam-net/uiam-sdk-go/admin"
+	"github.com/uiam-net/uiam-sdk-go/management"
 )
 
 func newUserCmd() *cobra.Command {
@@ -27,7 +27,7 @@ func newUserPermissionsCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			perms, err := c.Overview.Permissions(cmd.Context())
+			perms, err := c.Account.Overview.Permissions(cmd.Context())
 			if err != nil {
 				return fmt.Errorf("user permissions: %w", err)
 			}
@@ -65,9 +65,9 @@ func newUserLifecycleCmd(action, short string) *cobra.Command {
 				return err
 			}
 			if action == "suspend" {
-				err = c.Admin.SuspendUser(cmd.Context(), user)
+				err = c.Management.Users.Suspend(cmd.Context(), user)
 			} else {
-				err = c.Admin.ActivateUser(cmd.Context(), user)
+				err = c.Management.Users.Activate(cmd.Context(), user)
 			}
 			if err != nil {
 				return fmt.Errorf("user %s: %w", action, err)
@@ -99,8 +99,8 @@ func newUserImportCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Admin.BatchImportUsers(cmd.Context(), &admin.BatchImportUsersRequest{
-				Users: []admin.BatchImportUserRequest{{
+			resp, err := c.Management.Users.BatchImport(cmd.Context(), &management.BatchImportUsersRequest{
+				Users: []management.BatchImportUserRequest{{
 					Username: username, ExternalID: externalID,
 					DisplayName: displayName, Password: password,
 				}},
@@ -135,7 +135,7 @@ func newUserResetPasswordCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := c.Admin.ResetPassword(cmd.Context(), user, newPassword); err != nil {
+			if err := c.Management.Users.ResetPassword(cmd.Context(), user, newPassword); err != nil {
 				return fmtError("user reset-password", err)
 			}
 			return emit(map[string]any{"user": user, "reset": true})

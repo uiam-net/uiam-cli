@@ -3,7 +3,7 @@ package cli
 import (
 	"fmt"
 
-	"github.com/uiam-net/uiam-sdk-go/admin"
+	"github.com/uiam-net/uiam-sdk-go/management"
 
 	"github.com/spf13/cobra"
 )
@@ -28,7 +28,7 @@ func newRoleCreateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Admin.CreateRole(cmd.Context(), space, &admin.AdminRoleCreateRequest{
+			resp, err := c.Management.Roles.Create(cmd.Context(), space, &management.AdminRoleCreateRequest{
 				Code: code, Name: name, PermissionIDs: perms,
 			})
 			if err != nil {
@@ -63,7 +63,7 @@ func newRoleSetPermsCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := c.Admin.AssignRolePermissions(cmd.Context(), role, perms); err != nil {
+			if err := c.Management.Roles.AssignPermissions(cmd.Context(), role, perms); err != nil {
 				return fmt.Errorf("role set-perms: %w", err)
 			}
 			return emit(map[string]any{"role": role, "permission_ids": perms, "replaced": true})
@@ -92,7 +92,7 @@ func newRoleAddUsersCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			count, err := c.Admin.AddUsersToRole(cmd.Context(), role, users)
+			count, err := c.Management.Roles.AddUsers(cmd.Context(), role, users)
 			if err != nil {
 				return fmt.Errorf("role add-users: %w", err)
 			}

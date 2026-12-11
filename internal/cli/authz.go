@@ -3,7 +3,7 @@ package cli
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/uiam-net/uiam-sdk-go/admin"
+	"github.com/uiam-net/uiam-sdk-go/management"
 )
 
 func newAuthzCmd() *cobra.Command {
@@ -27,7 +27,7 @@ func newAuthzDecideCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Admin.CheckAuthorization(cmd.Context(), &admin.AuthzDecisionCheckRequest{
+			resp, err := c.Management.Authz.Check(cmd.Context(), &management.AuthzDecisionCheckRequest{
 				Action: action, ResourceType: resourceType, ResourceUUID: resourceUUID,
 			})
 			if err != nil {

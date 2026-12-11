@@ -27,7 +27,7 @@ func newTPCreateCmd() *cobra.Command {
 				return err
 			}
 			pep := createPEP
-			resp, err := c.Agent.CreateToolProvider(cmd.Context(), &agent.ToolProviderCreateRequest{
+			resp, err := c.Agent.ToolProviders.Create(cmd.Context(), &agent.ToolProviderCreateRequest{
 				Code: code, DisplayName: displayName, ProviderType: providerType,
 				ResourceIndicator: resourceIndicator, RESTBaseURL: restBaseURL,
 				CreatePEPApplication: &pep,
@@ -64,7 +64,7 @@ func newTPListCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Agent.ListToolProviders(cmd.Context(), agent.ToolProviderListQuery{Size: 100})
+			resp, err := c.Agent.ToolProviders.List(cmd.Context(), agent.ToolProviderListQuery{Size: 100})
 			if err != nil {
 				return fmtError("tool-provider list", err)
 			}
@@ -88,7 +88,7 @@ func newTPRotateSecretCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Agent.RotateToolProviderSecret(cmd.Context(), uuid)
+			resp, err := c.Agent.ToolProviders.RotateSecret(cmd.Context(), uuid)
 			if err != nil {
 				return fmtError("tool-provider rotate-secret", err)
 			}
@@ -114,7 +114,7 @@ func newTPDeleteCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := c.Agent.DeleteToolProvider(cmd.Context(), uuid); err != nil {
+			if err := c.Agent.ToolProviders.Delete(cmd.Context(), uuid); err != nil {
 				return fmtError("tool-provider delete", err)
 			}
 			return emit(map[string]any{"provider": uuid, "deleted": true})
