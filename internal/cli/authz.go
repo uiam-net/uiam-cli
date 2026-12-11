@@ -23,11 +23,11 @@ func newAuthzDecideCmd() *cobra.Command {
 			if err := requireToken(token, "authz decide"); err != nil {
 				return err
 			}
-			c, err := newClient(token)
+			c, err := newAdminSession(cmd.Context(), token)
 			if err != nil {
 				return err
 			}
-			resp, err := c.Management.Authz.Check(cmd.Context(), &management.AuthzDecisionCheckRequest{
+			resp, err := c.Tenant.Authz.Check(cmd.Context(), &management.AuthzDecisionCheckRequest{
 				Action: action, ResourceType: resourceType, ResourceUUID: resourceUUID,
 			})
 			if err != nil {

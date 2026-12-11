@@ -18,14 +18,14 @@ func newOrgCreateCmd() *cobra.Command {
 		Use:   "create",
 		Short: "建组织节点（company/department/team/position；幂等反查键 code）",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireToken(token, "org create"); err != nil {
+			if err := requireTokenOrMachine(token, "org create"); err != nil {
 				return err
 			}
-			c, err := newClient(token)
+			c, err := newAdminManaged(cmd.Context(), token)
 			if err != nil {
 				return err
 			}
-			resp, err := c.Management.Organizations.Create(cmd.Context(), &management.CreateOrganizationRequest{
+			resp, err := c.Tenant.Organizations.Create(cmd.Context(), &management.CreateOrganizationRequest{
 				TenantID: tenantUUID, ParentID: parent, Type: orgType,
 				Code: code, Name: name, Description: description,
 			})
@@ -55,14 +55,14 @@ func newOrgTreeCmd() *cobra.Command {
 		Long: `tenantId 是必填 query：系统管理员用它选租户；普通租户令牌下
 服务端忽略其值改用 JWT 租户，但参数缺席即 400（live 实证）。`,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireToken(token, "org tree"); err != nil {
+			if err := requireTokenOrMachine(token, "org tree"); err != nil {
 				return err
 			}
-			c, err := newClient(token)
+			c, err := newAdminManaged(cmd.Context(), token)
 			if err != nil {
 				return err
 			}
-			resp, err := c.Management.Organizations.Tree(cmd.Context(), tenantUUID)
+			resp, err := c.Tenant.Organizations.Tree(cmd.Context(), tenantUUID)
 			if err != nil {
 				return fmtError("org tree", err)
 			}
@@ -81,14 +81,14 @@ func newOrgDeleteCmd() *cobra.Command {
 		Use:   "delete",
 		Short: "软删除组织节点",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireToken(token, "org delete"); err != nil {
+			if err := requireTokenOrMachine(token, "org delete"); err != nil {
 				return err
 			}
-			c, err := newClient(token)
+			c, err := newAdminManaged(cmd.Context(), token)
 			if err != nil {
 				return err
 			}
-			ok, err := c.Management.Organizations.Delete(cmd.Context(), org)
+			ok, err := c.Tenant.Organizations.Delete(cmd.Context(), org)
 			if err != nil {
 				return fmtError("org delete", err)
 			}

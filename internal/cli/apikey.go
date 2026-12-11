@@ -21,11 +21,11 @@ func newApiKeyCreateCmd() *cobra.Command {
 			if err := requireToken(token, "apikey create"); err != nil {
 				return err
 			}
-			c, err := newClient(token)
+			c, err := newUserClient(cmd.Context(), token)
 			if err != nil {
 				return err
 			}
-			resp, err := c.Account.ApiKeys.Create(cmd.Context(), &account.CreateApiKeyRequest{
+			resp, err := c.ApiKeys.Create(cmd.Context(), &account.CreateApiKeyRequest{
 				Name: name, ExpiresAt: expiresAt,
 			})
 			if err != nil {
@@ -50,11 +50,11 @@ func newApiKeyListCmd() *cobra.Command {
 			if err := requireToken(token, "apikey list"); err != nil {
 				return err
 			}
-			c, err := newClient(token)
+			c, err := newUserClient(cmd.Context(), token)
 			if err != nil {
 				return err
 			}
-			resp, err := c.Account.ApiKeys.List(cmd.Context(), account.ApiKeyListQuery{Size: 100})
+			resp, err := c.ApiKeys.List(cmd.Context(), account.ApiKeyListQuery{Size: 100})
 			if err != nil {
 				return fmtError("apikey list", err)
 			}
@@ -74,11 +74,11 @@ func newApiKeyRevokeCmd() *cobra.Command {
 			if err := requireToken(token, "apikey revoke"); err != nil {
 				return err
 			}
-			c, err := newClient(token)
+			c, err := newUserClient(cmd.Context(), token)
 			if err != nil {
 				return err
 			}
-			if err := c.Account.ApiKeys.Revoke(cmd.Context(), id); err != nil {
+			if err := c.ApiKeys.Revoke(cmd.Context(), id); err != nil {
 				return fmtError("apikey revoke", err)
 			}
 			return emit(map[string]any{"apikey": id, "revoked": true})
@@ -96,11 +96,11 @@ func newApiKeyIntrospectCmd() *cobra.Command {
 		Use:   "introspect",
 		Short: "校验密钥有效性（第三方/PEP 通道，匿名 + 可选 X-Introspect-Token）",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			c, err := newClient("")
+			c, err := newUserClient(cmd.Context(), "")
 			if err != nil {
 				return err
 			}
-			resp, err := c.Account.ApiKeys.Introspect(cmd.Context(), apiKey, introspectToken)
+			resp, err := c.ApiKeys.Introspect(cmd.Context(), apiKey, introspectToken)
 			if err != nil {
 				return fmtError("apikey introspect", err)
 			}

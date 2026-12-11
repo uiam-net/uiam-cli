@@ -21,7 +21,7 @@ func newSystemStatusCmd() *cobra.Command {
 		Use:   "status",
 		Short: "查询系统初始化状态（匿名）",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			c, err := newClient("")
+			c, err := newAdminSession(cmd.Context(), "")
 			if err != nil {
 				return err
 			}
@@ -40,7 +40,7 @@ func newSystemInitCmd() *cobra.Command {
 		Use:   "init",
 		Short: "首次初始化（幂等：已初始化返回 already_initialized 仍退出 0）",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			c, err := newClient("")
+			c, err := newAdminSession(cmd.Context(), "")
 			if err != nil {
 				return err
 			}

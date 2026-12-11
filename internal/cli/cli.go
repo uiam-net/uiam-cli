@@ -17,11 +17,18 @@
 //   - 无交互：非 TTY 漏必填参数立即非 0 退出
 //   - 每个请求带 X-Client: <二进制名>/v0 审计头
 //
-// 令牌纪律：--token 显式传入为第一优先。Agent 模式（2026-12-12）：
-// 环境变量 UIAM_CLIENT_ID/UIAM_CLIENT_SECRET（client_credentials 凭证）
-// 存在且未给 --token 时，CLI 自动换发短寿命机器令牌——secret 只从环境
-// 读取、绝不落盘；磁盘缓存（0600，tmpdir）只存短寿 access_token（TTL 感知，
-// 剩余 <60s 即弃），UIAM_TOKEN_CACHE=0 可整体关闭缓存。
+// 令牌纪律（按命令所需的主体类型约束自动换发，2026-12-11 评审调整）：
+//   - 用户自助命令（uiam 全部 + 管理树的身份自检）：显式 --token 唯一
+//     凭证来源，走 SDK NewUserClient——绝不读取机器环境凭证（修复 P1：
+//     错误环境凭证拦住登录/刷新/状态/探针）；
+//   - 管理/平台命令：显式 --token 优先（NewAdminClient）；其中「可接受
+//     机器身份的租户/开通命令」在 --token 缺省时读 UIAM_CLIENT_ID/
+//     UIAM_CLIENT_SECRET 自动换发短寿机器令牌——secret 只从环境读取、
+//     绝不落盘；磁盘缓存（0600，tmpdir）只存短寿 access_token 与实际
+//     过期时刻，读取时统一应用一次 60s 余量（修复 P2：双 60s 扣除），
+//     UIAM_TOKEN_CACHE=0 可整体关闭缓存；
+//   - 专项命令只用自身输入：auth machine-token 用自身参数换发一次；
+//     provision probe 只携带被测 --token；system status/init 匿名。
 package cli
 
 import (
@@ -36,7 +43,9 @@ import (
 	"time"
 
 	uiam "github.com/uiam-net/uiam-sdk-go"
+	"github.com/uiam-net/uiam-sdk-go/agent"
 	"github.com/uiam-net/uiam-sdk-go/authentication"
+	"github.com/uiam-net/uiam-sdk-go/rest"
 
 	"github.com/spf13/cobra"
 )
@@ -87,8 +96,10 @@ func Main(k Kind) {
 
 func newRoot() *cobra.Command {
 	root := &cobra.Command{
-		Use:   active.name(),
-		Short: active.short(),
+		Use:           active.name(),
+		Short:         active.short(),
+		SilenceErrors: true, // 错误由共享入口统一输出单条 stderr JSON（P1：漂移修复）
+		SilenceUsage:  true, // 用法错误也走同一条 JSON 通道；显式 --help/补全不受影响
 	}
 	root.PersistentFlags().StringVar(&baseURL, "base-url",
 		envOr("UIAM_BASE_URL", "http://127.0.0.1:8081"),
@@ -99,8 +110,8 @@ func newRoot() *cobra.Command {
 	root.AddCommand(auth)
 
 	if active == User {
-		// 用户自助：自己的会话与 API Key + 上下文切换 + 我是谁。
-		root.AddCommand(newSessionCmd(), newApiKeyCmd())
+		// 用户自助：自己的会话与 API Key + 当前身份权限 + 上下文切换 + 我是谁。
+		root.AddCommand(newSessionCmd(), newApiKeyCmd(), newPermissionsUserCmd())
 		auth.AddCommand(newSwitchContextCmd(), newMeCmd())
 		return root
 	}
@@ -123,27 +134,64 @@ func newRoot() *cobra.Command {
 	return root
 }
 
-// newClient 构造带审计头的 SDK 客户端；token 非空时注入会话令牌；
-// token 为空且 Agent 机器凭证在场时自动换发短寿命机器令牌（见文件头
-// 「令牌纪律」）。extraHeaders 为 k/v 成对的附加头（如 switch-context 的
-// X-Space-Id，2026-12-11 实跑校准：服务端要求该头与 body space_id 一致）。
-func newClient(token string, extraHeaders ...string) (*uiam.Client, error) {
+// newClient 已移除（P1：统一入口自动换发把机器凭证串进无关命令）。命令
+// 一律按主体类型选下面的具体入口。
+
+// buildHeaders 审计头 + k/v 成对附加头（如 switch-context 的 X-Space-Id，
+// 2026-12-11 实跑校准：服务端要求该头与 body space_id 一致）。
+func buildHeaders(extraHeaders ...string) map[string]string {
 	headers := map[string]string{"X-Client": active.auditHeader()}
 	for i := 0; i+1 < len(extraHeaders); i += 2 {
 		if extraHeaders[i+1] != "" {
 			headers[extraHeaders[i]] = extraHeaders[i+1]
 		}
 	}
-	c, err := uiam.New(uiam.Config{
+	return headers
+}
+
+// newUserClient 用户自助命令入口（SDK NewUserClient）：显式 --token 是唯一
+// 凭证来源，绝不读取机器环境凭证。
+func newUserClient(ctx context.Context, token string, extraHeaders ...string) (*uiam.UserClient, error) {
+	c, err := uiam.NewUserClient(uiam.Config{
 		BaseURL:       strings.TrimRight(baseURL, "/"),
-		DefaultHeader: headers,
+		DefaultHeader: buildHeaders(extraHeaders...),
 	})
 	if err != nil {
 		return nil, err
 	}
-	if token == "" {
+	if token != "" {
+		c.Tokens().Set(token, "")
+	}
+	return c, nil
+}
+
+// newAdminSession 管理/平台命令入口（SDK NewAdminClient）：显式 --token，
+// 不读机器凭证——auth 组、system 状态/初始化、授权自检、探针只用自己的输入。
+func newAdminSession(ctx context.Context, token string, extraHeaders ...string) (*uiam.AdminClient, error) {
+	return buildAdminClient(ctx, token, false, extraHeaders...)
+}
+
+// newAdminManaged 租户/开通管理命令入口：显式 --token 优先；缺省且机器
+// 环境凭证在场时自动换发短寿机器令牌（唯一允许自动换发的命令集合）。
+func newAdminManaged(ctx context.Context, token string, extraHeaders ...string) (*uiam.AdminClient, error) {
+	return buildAdminClient(ctx, token, true, extraHeaders...)
+}
+
+func buildAdminClient(ctx context.Context, token string, allowMachine bool, extraHeaders ...string) (*uiam.AdminClient, error) {
+	c, err := uiam.NewAdminClient(uiam.Config{
+		BaseURL:       strings.TrimRight(baseURL, "/"),
+		DefaultHeader: buildHeaders(extraHeaders...),
+	})
+	if err != nil {
+		return nil, err
+	}
+	if token == "" && allowMachine {
 		if mc := machineCredentials(); mc != nil {
-			minted, err := mintAgentToken(c, mc)
+			minted, err := mintMachineToken(mc, func() (*authentication.OIDCTokenResponse, error) {
+				return c.Authentication.OIDC.ClientCredentials(ctx, &authentication.ClientCredentialsRequest{
+					ClientID: mc.id, ClientSecret: mc.secret,
+				})
+			})
 			if err != nil {
 				return nil, err
 			}
@@ -156,9 +204,45 @@ func newClient(token string, extraHeaders ...string) (*uiam.Client, error) {
 	return c, nil
 }
 
-// requireToken 需要会话的命令的统一入口校验：--token 或 Agent 机器凭证
-// （UIAM_CLIENT_ID/UIAM_CLIENT_SECRET）二选一。
+// newToolProvidersClient UTIS 工具提供方管理入口（评审稿目标归属表）：端点
+// 在 /admv1/tool-providers，SDK 归 Agent 面——CLI 直连
+// agent.NewToolProvidersClient，显式 --token 优先、机器环境凭证兜底。
+func newToolProvidersClient(ctx context.Context, token string, extraHeaders ...string) (*agent.ToolProvidersClient, error) {
+	rc := rest.New(rest.Config{
+		BaseURL:       strings.TrimRight(baseURL, "/"),
+		DefaultHeader: buildHeaders(extraHeaders...),
+	})
+	if token == "" {
+		if mc := machineCredentials(); mc != nil {
+			oidc := authentication.NewOIDCClient(rc)
+			minted, err := mintMachineToken(mc, func() (*authentication.OIDCTokenResponse, error) {
+				return oidc.ClientCredentials(ctx, &authentication.ClientCredentialsRequest{
+					ClientID: mc.id, ClientSecret: mc.secret,
+				})
+			})
+			if err != nil {
+				return nil, err
+			}
+			token = minted
+		}
+	}
+	if token != "" {
+		rc.Tokens().Set(token, "")
+	}
+	return agent.NewToolProvidersClient(rc), nil
+}
+
+// requireToken 显式会话令牌校验（自助/身份自检命令：机器凭证不作为替代）。
 func requireToken(token, what string) error {
+	if token != "" {
+		return nil
+	}
+	return fmt.Errorf("%s requires --token（无状态 CLI：会话令牌由调用方保管传入）", what)
+}
+
+// requireTokenOrMachine 可接受机器身份的管理命令校验：--token 优先，环境
+// 凭证兜底。
+func requireTokenOrMachine(token, what string) error {
 	if token != "" || machineCredentials() != nil {
 		return nil
 	}
@@ -181,44 +265,43 @@ func machineCredentials() *machineCred {
 	return &machineCred{id: id, secret: secret}
 }
 
-// mintAgentToken 用 client_credentials 换发短寿命机器令牌；带 0600 磁盘缓存
-// （仅短寿 access_token，TTL 感知；UIAM_TOKEN_CACHE=0 关闭）。
-func mintAgentToken(c *uiam.Client, mc *machineCred) (string, error) {
-	if tok, ok := cachedAgentToken(mc); ok {
+// mintMachineToken 用 client_credentials 换发短寿命机器令牌（exchange 由
+// 调用方提供，cmd.Context() 透传）；带 0600 磁盘缓存（仅 access_token +
+// 实际过期时刻；UIAM_TOKEN_CACHE=0 关闭）。
+func mintMachineToken(mc *machineCred, exchange func() (*authentication.OIDCTokenResponse, error)) (string, error) {
+	if tok, ok := cachedMachineToken(mc); ok {
 		return tok, nil
 	}
-	resp, err := c.Authentication.OIDC.ClientCredentials(context.Background(), &authentication.ClientCredentialsRequest{
-		ClientID: mc.id, ClientSecret: mc.secret,
-	})
+	resp, err := exchange()
 	if err != nil {
-		return "", fmt.Errorf("agent credentials exchange（检查 UIAM_CLIENT_ID/UIAM_CLIENT_SECRET）: %w", err)
+		return "", fmt.Errorf("machine credentials exchange（检查 UIAM_CLIENT_ID/UIAM_CLIENT_SECRET）: %w", err)
 	}
 	if resp.AccessToken == "" {
-		return "", fmt.Errorf("agent credentials exchange: 空 access_token")
+		return "", fmt.Errorf("machine credentials exchange: 空 access_token")
 	}
-	cacheAgentToken(mc, resp)
+	cacheMachineToken(mc, resp)
 	return resp.AccessToken, nil
 }
 
-func agentTokenCachePath(mc *machineCred) string {
+func machineTokenCachePath(mc *machineCred) string {
 	sum := sha256.Sum256([]byte(mc.id + "\x00" + mc.secret + "\x00" + baseURL))
 	return filepath.Join(os.TempDir(), fmt.Sprintf("uiam-agent-%x.json", sum[:8]))
 }
 
-type agentTokenCacheEntry struct {
+type machineTokenCacheEntry struct {
 	AccessToken string    `json:"access_token"`
-	ExpiresAt   time.Time `json:"expires_at"`
+	ExpiresAt   time.Time `json:"expires_at"` // 实际过期时刻（P2：余量只在读取时应用一次）
 }
 
-func cachedAgentToken(mc *machineCred) (string, bool) {
+func cachedMachineToken(mc *machineCred) (string, bool) {
 	if os.Getenv("UIAM_TOKEN_CACHE") == "0" {
 		return "", false
 	}
-	b, err := os.ReadFile(agentTokenCachePath(mc))
+	b, err := os.ReadFile(machineTokenCachePath(mc))
 	if err != nil {
 		return "", false
 	}
-	var entry agentTokenCacheEntry
+	var entry machineTokenCacheEntry
 	if json.Unmarshal(b, &entry) != nil {
 		return "", false
 	}
@@ -228,19 +311,19 @@ func cachedAgentToken(mc *machineCred) (string, bool) {
 	return entry.AccessToken, true
 }
 
-func cacheAgentToken(mc *machineCred, resp *authentication.OIDCTokenResponse) {
+func cacheMachineToken(mc *machineCred, resp *authentication.OIDCTokenResponse) {
 	if os.Getenv("UIAM_TOKEN_CACHE") == "0" || resp.ExpiresIn <= 0 {
 		return
 	}
-	entry := agentTokenCacheEntry{
+	entry := machineTokenCacheEntry{
 		AccessToken: resp.AccessToken,
-		ExpiresAt:   time.Now().Add(time.Duration(resp.ExpiresIn-60) * time.Second),
+		ExpiresAt:   time.Now().Add(time.Duration(resp.ExpiresIn) * time.Second),
 	}
 	b, err := json.Marshal(entry)
 	if err != nil {
 		return
 	}
-	_ = os.WriteFile(agentTokenCachePath(mc), b, 0o600)
+	_ = os.WriteFile(machineTokenCachePath(mc), b, 0o600)
 }
 
 // emit 结果输出：stdout 纯 JSON（缩进仅为可读性，结构不变）。
@@ -266,8 +349,6 @@ func envOr(key, fallback string) string {
 	}
 	return fallback
 }
-
-var _ = context.Background // 保留导入占位（子命令使用）
 
 // fmtError 统一命令错误包装（what: err）。
 func fmtError(what string, err error) error {
