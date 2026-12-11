@@ -3,7 +3,7 @@ package main
 import (
 	"github.com/spf13/cobra"
 
-	iam "code.zhenbei.tech/uiam/sdk-go/iam"
+	"code.zhenbei.tech/uiam/sdk-go/admin"
 	rest "code.zhenbei.tech/uiam/sdk-go/rest"
 )
 
@@ -28,7 +28,7 @@ func newWebhookCreateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Admin.CreateWebhook(cmd.Context(), &iam.SaveWebhookRequest{
+			resp, err := c.Admin.CreateWebhook(cmd.Context(), &admin.SaveWebhookRequest{
 				Name: name, URL: urlStr, Events: events, Secret: secret, ContentType: contentType,
 			})
 			if err != nil {

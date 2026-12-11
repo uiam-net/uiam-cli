@@ -5,7 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	iam "code.zhenbei.tech/uiam/sdk-go/iam"
+	"code.zhenbei.tech/uiam/sdk-go/admin"
 )
 
 func newUserCmd() *cobra.Command {
@@ -99,8 +99,8 @@ func newUserImportCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Admin.BatchImportUsers(cmd.Context(), &iam.BatchImportUsersRequest{
-				Users: []iam.BatchImportUserRequest{{
+			resp, err := c.Admin.BatchImportUsers(cmd.Context(), &admin.BatchImportUsersRequest{
+				Users: []admin.BatchImportUserRequest{{
 					Username: username, ExternalID: externalID,
 					DisplayName: displayName, Password: password,
 				}},

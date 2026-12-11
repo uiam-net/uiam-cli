@@ -3,7 +3,7 @@ package main
 import (
 	"github.com/spf13/cobra"
 
-	iam "code.zhenbei.tech/uiam/sdk-go/iam"
+	"code.zhenbei.tech/uiam/sdk-go/portal"
 )
 
 func newApiKeyCmd() *cobra.Command {
@@ -25,7 +25,7 @@ func newApiKeyCreateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.ApiKeys.Create(cmd.Context(), &iam.CreateApiKeyRequest{
+			resp, err := c.ApiKeys.Create(cmd.Context(), &portal.CreateApiKeyRequest{
 				Name: name, ExpiresAt: expiresAt,
 			})
 			if err != nil {
@@ -54,7 +54,7 @@ func newApiKeyListCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.ApiKeys.List(cmd.Context(), iam.ApiKeyListQuery{Size: 100})
+			resp, err := c.ApiKeys.List(cmd.Context(), portal.ApiKeyListQuery{Size: 100})
 			if err != nil {
 				return fmtError("apikey list", err)
 			}

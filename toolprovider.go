@@ -3,7 +3,7 @@ package main
 import (
 	"github.com/spf13/cobra"
 
-	iam "code.zhenbei.tech/uiam/sdk-go/iam"
+	"code.zhenbei.tech/uiam/sdk-go/agent"
 )
 
 func newToolProviderCmd() *cobra.Command {
@@ -27,7 +27,7 @@ func newTPCreateCmd() *cobra.Command {
 				return err
 			}
 			pep := createPEP
-			resp, err := c.Agent.CreateToolProvider(cmd.Context(), &iam.ToolProviderCreateRequest{
+			resp, err := c.Agent.CreateToolProvider(cmd.Context(), &agent.ToolProviderCreateRequest{
 				Code: code, DisplayName: displayName, ProviderType: providerType,
 				ResourceIndicator: resourceIndicator, RESTBaseURL: restBaseURL,
 				CreatePEPApplication: &pep,
@@ -64,7 +64,7 @@ func newTPListCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Agent.ListToolProviders(cmd.Context(), iam.ToolProviderListQuery{Size: 100})
+			resp, err := c.Agent.ListToolProviders(cmd.Context(), agent.ToolProviderListQuery{Size: 100})
 			if err != nil {
 				return fmtError("tool-provider list", err)
 			}
