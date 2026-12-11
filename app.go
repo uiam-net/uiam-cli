@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	uiam "code.zhenbei.tech/uiam/sdk-go"
-	iam "code.zhenbei.tech/uiam/sdk-go/iam"
+	"code.zhenbei.tech/uiam/sdk-go/admin"
 	rest "code.zhenbei.tech/uiam/sdk-go/rest"
 
 	"github.com/spf13/cobra"
@@ -33,7 +33,7 @@ func newAppCreateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Admin.CreateApplication(cmd.Context(), &iam.AdminApplicationCreateRequest{
+			resp, err := c.Admin.CreateApplication(cmd.Context(), &admin.AdminApplicationCreateRequest{
 				Code: code, Name: name, Description: description, AppType: appType,
 				GrantTypes: grants, Scopes: scopes, TokenEndpointAuthMethod: authMethod,
 			})
@@ -174,7 +174,7 @@ func newAppLifecycleCmd(action, short string) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			var resp *iam.AdminApplicationResponse
+			var resp *admin.AdminApplicationResponse
 			var err2 error
 			if action == "suspend" {
 				resp, err2 = c.Admin.SuspendApplication(cmd.Context(), app)

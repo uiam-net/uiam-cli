@@ -3,7 +3,7 @@ package main
 import (
 	"github.com/spf13/cobra"
 
-	iam "code.zhenbei.tech/uiam/sdk-go/iam"
+	"code.zhenbei.tech/uiam/sdk-go/admin"
 )
 
 func newOrgCmd() *cobra.Command {
@@ -25,7 +25,7 @@ func newOrgCreateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Admin.CreateOrganization(cmd.Context(), &iam.CreateOrganizationRequest{
+			resp, err := c.Admin.CreateOrganization(cmd.Context(), &admin.CreateOrganizationRequest{
 				TenantID: tenantUUID, ParentID: parent, Type: orgType,
 				Code: code, Name: name, Description: description,
 			})

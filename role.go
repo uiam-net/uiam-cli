@@ -3,7 +3,7 @@ package main
 import (
 	"fmt"
 
-	"code.zhenbei.tech/uiam/sdk-go/iam"
+	"code.zhenbei.tech/uiam/sdk-go/admin"
 
 	"github.com/spf13/cobra"
 )
@@ -28,7 +28,7 @@ func newRoleCreateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Admin.CreateRole(cmd.Context(), space, &iam.AdminRoleCreateRequest{
+			resp, err := c.Admin.CreateRole(cmd.Context(), space, &admin.AdminRoleCreateRequest{
 				Code: code, Name: name, PermissionIDs: perms,
 			})
 			if err != nil {

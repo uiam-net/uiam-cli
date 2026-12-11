@@ -3,7 +3,8 @@ package main
 import (
 	"fmt"
 
-	"code.zhenbei.tech/uiam/sdk-go/iam"
+	"code.zhenbei.tech/uiam/sdk-go/authn"
+	"code.zhenbei.tech/uiam/sdk-go/portal"
 
 	"github.com/spf13/cobra"
 )
@@ -24,7 +25,7 @@ func newLoginCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Auth.Login(cmd.Context(), &iam.LoginRequest{
+			resp, err := c.Auth.Login(cmd.Context(), &authn.LoginRequest{
 				Identifier: identifier, Password: password, TenantCode: tenantCode,
 			})
 			if err != nil {
@@ -57,7 +58,7 @@ func newMachineTokenCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.OIDC.ClientCredentials(cmd.Context(), &iam.ClientCredentialsRequest{
+			resp, err := c.OIDC.ClientCredentials(cmd.Context(), &authn.ClientCredentialsRequest{
 				ClientID: clientID, ClientSecret: clientSecret, Scope: scope,
 			})
 			if err != nil {
@@ -87,7 +88,7 @@ func newSwitchContextCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Context.SwitchContext(cmd.Context(), &iam.SwitchContextRequest{
+			resp, err := c.Context.SwitchContext(cmd.Context(), &portal.SwitchContextRequest{
 				TenantID: tenantID, SpaceID: spaceID,
 			})
 			if err != nil {

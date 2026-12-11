@@ -27,7 +27,7 @@ import (
 	"time"
 
 	uiam "code.zhenbei.tech/uiam/sdk-go"
-	iam "code.zhenbei.tech/uiam/sdk-go/iam"
+	"code.zhenbei.tech/uiam/sdk-go/authn"
 
 	"github.com/spf13/cobra"
 )
@@ -141,7 +141,7 @@ func mintAgentToken(c *uiam.Client, mc *machineCred) (string, error) {
 	if tok, ok := cachedAgentToken(mc); ok {
 		return tok, nil
 	}
-	resp, err := c.OIDC.ClientCredentials(context.Background(), &iam.ClientCredentialsRequest{
+	resp, err := c.OIDC.ClientCredentials(context.Background(), &authn.ClientCredentialsRequest{
 		ClientID: mc.id, ClientSecret: mc.secret,
 	})
 	if err != nil {
@@ -182,7 +182,7 @@ func cachedAgentToken(mc *machineCred) (string, bool) {
 	return entry.AccessToken, true
 }
 
-func cacheAgentToken(mc *machineCred, resp *iam.OIDCTokenResponse) {
+func cacheAgentToken(mc *machineCred, resp *authn.OIDCTokenResponse) {
 	if os.Getenv("UIAM_TOKEN_CACHE") == "0" || resp.ExpiresIn <= 0 {
 		return
 	}

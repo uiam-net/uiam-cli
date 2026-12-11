@@ -3,7 +3,7 @@ package main
 import (
 	"fmt"
 
-	"code.zhenbei.tech/uiam/sdk-go/iam"
+	"code.zhenbei.tech/uiam/sdk-go/system"
 
 	"github.com/spf13/cobra"
 )
@@ -27,9 +27,9 @@ func newProvisionTenantCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			req := &iam.TenantProvisionRequest{Code: code, Name: name}
+			req := &system.TenantProvisionRequest{Code: code, Name: name}
 			if adminUsername != "" {
-				req.Admin = &iam.TenantProvisionAdminSpec{
+				req.Admin = &system.TenantProvisionAdminSpec{
 					Mode:     "NEW",
 					Username: adminUsername,
 					Password: adminPassword,
@@ -102,7 +102,7 @@ func newProvisionBindAdminCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Provision.BindAdmin(cmd.Context(), tenantUUID, &iam.TenantProvisionAdminSpec{
+			resp, err := c.Provision.BindAdmin(cmd.Context(), tenantUUID, &system.TenantProvisionAdminSpec{
 				Mode: mode, Username: username, Password: password, Email: email,
 			})
 			if err != nil {

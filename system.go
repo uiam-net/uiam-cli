@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"code.zhenbei.tech/uiam/sdk-go/iam"
+	"code.zhenbei.tech/uiam/sdk-go/system"
 
 	"github.com/spf13/cobra"
 )
@@ -44,13 +44,13 @@ func newSystemInitCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.System.Init(cmd.Context(), &iam.SystemInitRequest{
+			resp, err := c.System.Init(cmd.Context(), &system.SystemInitRequest{
 				AdminUsername: username,
 				AdminPassword: password,
 				AdminEmail:    email,
 				AdminName:     displayName,
 			})
-			if errors.Is(err, iam.ErrSystemAlreadyInitialized) {
+			if errors.Is(err, system.ErrSystemAlreadyInitialized) {
 				return emit(map[string]any{
 					"status": "already_initialized",
 				})

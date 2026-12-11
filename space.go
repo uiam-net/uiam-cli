@@ -1,7 +1,7 @@
 package main
 
 import (
-	iam "code.zhenbei.tech/uiam/sdk-go/iam"
+	"code.zhenbei.tech/uiam/sdk-go/admin"
 	"code.zhenbei.tech/uiam/sdk-go/rest"
 
 	"github.com/spf13/cobra"
@@ -62,7 +62,7 @@ func newSpaceCreateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := c.Admin.CreateSpace(cmd.Context(), &iam.SpaceCreateRequest{
+			resp, err := c.Admin.CreateSpace(cmd.Context(), &admin.SpaceCreateRequest{
 				Code: code, Name: name, Mode: mode, Description: description, Tier: tier,
 			})
 			if err != nil {
