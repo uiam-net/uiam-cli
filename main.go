@@ -8,18 +8,26 @@
 //   - 无交互：非 TTY 漏必填参数立即非 0 退出
 //   - 每个请求带 X-Client: uiam-cli/v0 审计头
 //
-// 令牌纪律：CLI 无状态——不落盘、不进钥匙串；登录/机器令牌由调用方
-// （测试编排层/Agent）自行保管并经 --token 显式传入。
+// 令牌纪律：--token 显式传入为第一优先。Agent 模式（2026-12-12）：
+// 环境变量 UIAM_CLIENT_ID/UIAM_CLIENT_SECRET（client_credentials 凭证）
+// 存在且未给 --token 时，CLI 自动换发短寿命机器令牌——secret 只从环境
+// 读取、绝不落盘；磁盘缓存（0600，tmpdir）只存短寿 access_token（TTL 感知，
+// 剩余 <60s 即弃），UIAM_TOKEN_CACHE=0 可整体关闭缓存。
 package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
+	"time"
 
 	uiam "code.zhenbei.tech/uiam/sdk-go"
+	iam "code.zhenbei.tech/uiam/sdk-go/iam"
 
 	"github.com/spf13/cobra"
 )
@@ -70,8 +78,9 @@ func newRoot() *cobra.Command {
 }
 
 // newClient 构造带审计头的 SDK 客户端；token 非空时注入会话令牌；
-// extraHeaders 为 k/v 成对的附加头（如 switch-context 的 X-Space-Id，
-// 2026-12-11 实跑校准：服务端要求该头与 body space_id 一致）。
+// token 为空且 Agent 机器凭证在场时自动换发短寿命机器令牌（见文件头
+// 「令牌纪律」）。extraHeaders 为 k/v 成对的附加头（如 switch-context 的
+// X-Space-Id，2026-12-11 实跑校准：服务端要求该头与 body space_id 一致）。
 func newClient(token string, extraHeaders ...string) (*uiam.Client, error) {
 	headers := map[string]string{"X-Client": auditHeader}
 	for i := 0; i+1 < len(extraHeaders); i += 2 {
@@ -86,18 +95,106 @@ func newClient(token string, extraHeaders ...string) (*uiam.Client, error) {
 	if err != nil {
 		return nil, err
 	}
+	if token == "" {
+		if mc := machineCredentials(); mc != nil {
+			minted, err := mintAgentToken(c, mc)
+			if err != nil {
+				return nil, err
+			}
+			token = minted
+		}
+	}
 	if token != "" {
 		c.Tokens().Set(token, "")
 	}
 	return c, nil
 }
 
-// requireToken 需要会话的命令的统一入口校验。
+// requireToken 需要会话的命令的统一入口校验：--token 或 Agent 机器凭证
+// （UIAM_CLIENT_ID/UIAM_CLIENT_SECRET）二选一。
 func requireToken(token, what string) error {
-	if token == "" {
-		return fmt.Errorf("%s requires --token（无状态 CLI：令牌由调用方保管传入）", what)
+	if token != "" || machineCredentials() != nil {
+		return nil
 	}
-	return nil
+	return fmt.Errorf(
+		"%s requires --token 或环境凭证 UIAM_CLIENT_ID/UIAM_CLIENT_SECRET（无状态 CLI：令牌由调用方保管传入）",
+		what)
+}
+
+// ---- Agent 机器凭证（client_credentials）----
+
+type machineCred struct{ id, secret string }
+
+var uuidShape = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
+func machineCredentials() *machineCred {
+	id, secret := os.Getenv("UIAM_CLIENT_ID"), os.Getenv("UIAM_CLIENT_SECRET")
+	if id == "" || secret == "" {
+		return nil
+	}
+	return &machineCred{id: id, secret: secret}
+}
+
+// mintAgentToken 用 client_credentials 换发短寿命机器令牌；带 0600 磁盘缓存
+// （仅短寿 access_token，TTL 感知；UIAM_TOKEN_CACHE=0 关闭）。
+func mintAgentToken(c *uiam.Client, mc *machineCred) (string, error) {
+	if tok, ok := cachedAgentToken(mc); ok {
+		return tok, nil
+	}
+	resp, err := c.OIDC.ClientCredentials(context.Background(), &iam.ClientCredentialsRequest{
+		ClientID: mc.id, ClientSecret: mc.secret,
+	})
+	if err != nil {
+		return "", fmt.Errorf("agent credentials exchange（检查 UIAM_CLIENT_ID/UIAM_CLIENT_SECRET）: %w", err)
+	}
+	if resp.AccessToken == "" {
+		return "", fmt.Errorf("agent credentials exchange: 空 access_token")
+	}
+	cacheAgentToken(mc, resp)
+	return resp.AccessToken, nil
+}
+
+func agentTokenCachePath(mc *machineCred) string {
+	sum := sha256.Sum256([]byte(mc.id + "\x00" + mc.secret + "\x00" + baseURL))
+	return filepath.Join(os.TempDir(), fmt.Sprintf("uiam-cli-agent-%x.json", sum[:8]))
+}
+
+type agentTokenCacheEntry struct {
+	AccessToken string    `json:"access_token"`
+	ExpiresAt   time.Time `json:"expires_at"`
+}
+
+func cachedAgentToken(mc *machineCred) (string, bool) {
+	if os.Getenv("UIAM_TOKEN_CACHE") == "0" {
+		return "", false
+	}
+	b, err := os.ReadFile(agentTokenCachePath(mc))
+	if err != nil {
+		return "", false
+	}
+	var entry agentTokenCacheEntry
+	if json.Unmarshal(b, &entry) != nil {
+		return "", false
+	}
+	if entry.AccessToken == "" || time.Until(entry.ExpiresAt) < time.Minute {
+		return "", false
+	}
+	return entry.AccessToken, true
+}
+
+func cacheAgentToken(mc *machineCred, resp *iam.OIDCTokenResponse) {
+	if os.Getenv("UIAM_TOKEN_CACHE") == "0" || resp.ExpiresIn <= 0 {
+		return
+	}
+	entry := agentTokenCacheEntry{
+		AccessToken: resp.AccessToken,
+		ExpiresAt:   time.Now().Add(time.Duration(resp.ExpiresIn-60) * time.Second),
+	}
+	b, err := json.Marshal(entry)
+	if err != nil {
+		return
+	}
+	_ = os.WriteFile(agentTokenCachePath(mc), b, 0o600)
 }
 
 // emit 结果输出：stdout 纯 JSON（缩进仅为可读性，结构不变）。

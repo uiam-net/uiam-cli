@@ -43,7 +43,6 @@ func newWebhookCreateCmd() *cobra.Command {
 	cmd.Flags().StringArrayVar(&events, "event", nil, "事件类型（可多次，必填≥1）")
 	cmd.Flags().StringVar(&secret, "secret", "", "签名密钥（HMAC）")
 	cmd.Flags().StringVar(&contentType, "content-type", "application/json", "请求体类型")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("name")
 	_ = cmd.MarkFlagRequired("url")
 	_ = cmd.MarkFlagRequired("event")
@@ -71,7 +70,6 @@ func newWebhookListCmd() *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&token, "token", "", "管理会话令牌（必填）")
-	_ = cmd.MarkFlagRequired("token")
 	return cmd
 }
 
@@ -99,7 +97,6 @@ func newWebhookToggleCmd() *cobra.Command {
 	cmd.Flags().StringVar(&token, "token", "", "管理会话令牌（必填）")
 	cmd.Flags().StringVar(&id, "webhook", "", "订阅 uuid（必填）")
 	cmd.Flags().BoolVar(&enabled, "enabled", true, "true=启用 / false=禁用")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("webhook")
 	return cmd
 }
@@ -126,7 +123,6 @@ func newWebhookDeliveriesCmd() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&token, "token", "", "管理会话令牌（必填）")
 	cmd.Flags().StringVar(&id, "webhook", "", "订阅 uuid（必填）")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("webhook")
 	return cmd
 }
@@ -152,7 +148,6 @@ func newWebhookDeleteCmd() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&token, "token", "", "管理会话令牌（必填）")
 	cmd.Flags().StringVar(&id, "webhook", "", "订阅 uuid（必填）")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("webhook")
 	return cmd
 }

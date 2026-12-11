@@ -37,7 +37,6 @@ func newApiKeyCreateCmd() *cobra.Command {
 	cmd.Flags().StringVar(&token, "token", "", "会话令牌（必填）")
 	cmd.Flags().StringVar(&name, "name", "", "密钥名（必填）")
 	cmd.Flags().StringVar(&expiresAt, "expires-at", "", "ISO-8601 过期时间（空=永不过期）")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("name")
 	return cmd
 }
@@ -63,7 +62,6 @@ func newApiKeyListCmd() *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&token, "token", "", "会话令牌（必填）")
-	_ = cmd.MarkFlagRequired("token")
 	return cmd
 }
 
@@ -88,7 +86,6 @@ func newApiKeyRevokeCmd() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&token, "token", "", "会话令牌（必填）")
 	cmd.Flags().StringVar(&id, "key", "", "密钥 uuid（必填）")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("key")
 	return cmd
 }

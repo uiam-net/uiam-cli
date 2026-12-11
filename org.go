@@ -42,7 +42,6 @@ func newOrgCreateCmd() *cobra.Command {
 	cmd.Flags().StringVar(&code, "code", "", "组织 code（幂等反查键，可选）")
 	cmd.Flags().StringVar(&name, "name", "", "组织名（必填）")
 	cmd.Flags().StringVar(&description, "description", "", "描述")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("tenant")
 	_ = cmd.MarkFlagRequired("name")
 	return cmd
@@ -72,7 +71,6 @@ func newOrgTreeCmd() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&token, "token", "", "租户管理会话令牌（必填）")
 	cmd.Flags().StringVar(&tenantUUID, "tenant", "", "租户 uuid（必填 query；租户令牌下值被忽略）")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("tenant")
 	return cmd
 }
@@ -99,7 +97,6 @@ func newOrgDeleteCmd() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&token, "token", "", "租户管理会话令牌（必填）")
 	cmd.Flags().StringVar(&org, "org", "", "组织 uuid（必填）")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("org")
 	return cmd
 }

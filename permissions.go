@@ -62,7 +62,6 @@ func newPermissionsBatchCmd() *cobra.Command {
 	cmd.Flags().StringVar(&space, "space", "", "空间 uuid（X-Space-Id，必填）")
 	cmd.Flags().StringVar(&tenant, "tenant", "", "租户 code（X-Tenant-Code）")
 	cmd.Flags().StringSliceVar(&items, "item", nil, "权限项 code=name[:type]（可多次，必填）")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("space")
 	_ = cmd.MarkFlagRequired("item")
 	return cmd

@@ -49,7 +49,6 @@ func newProvisionTenantCmd() *cobra.Command {
 	cmd.Flags().StringVar(&adminUsername, "admin-username", "", "管理员用户名（admin 节）")
 	cmd.Flags().StringVar(&adminPassword, "admin-password", "", "管理员初始密码")
 	cmd.Flags().StringVar(&adminEmail, "admin-email", "", "管理员邮箱")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("code")
 	_ = cmd.MarkFlagRequired("name")
 	return cmd
@@ -87,7 +86,6 @@ func newProvisionProbeCmd() *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&token, "token", "", "被测机器令牌（必填）")
-	_ = cmd.MarkFlagRequired("token")
 	return cmd
 }
 
@@ -119,7 +117,6 @@ func newProvisionBindAdminCmd() *cobra.Command {
 	cmd.Flags().StringVar(&username, "username", "", "管理员用户名（必填）")
 	cmd.Flags().StringVar(&password, "password", "", "管理员初始密码")
 	cmd.Flags().StringVar(&email, "email", "", "管理员邮箱")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("tenant")
 	_ = cmd.MarkFlagRequired("username")
 	return cmd
