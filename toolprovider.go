@@ -45,7 +45,6 @@ func newTPCreateCmd() *cobra.Command {
 	cmd.Flags().StringVar(&resourceIndicator, "resource", "", "资源指示符（必填，如 https://crm.example/api）")
 	cmd.Flags().StringVar(&restBaseURL, "rest-base-url", "", "REST 基址（REST 类型）")
 	cmd.Flags().BoolVar(&createPEP, "create-pep", true, "同步创建 PEP 应用凭证")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("code")
 	_ = cmd.MarkFlagRequired("name")
 	_ = cmd.MarkFlagRequired("resource")
@@ -73,7 +72,6 @@ func newTPListCmd() *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&token, "token", "", "租户管理会话令牌（必填）")
-	_ = cmd.MarkFlagRequired("token")
 	return cmd
 }
 
@@ -99,7 +97,6 @@ func newTPRotateSecretCmd() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&token, "token", "", "租户管理会话令牌（必填）")
 	cmd.Flags().StringVar(&uuid, "provider", "", "提供方 uuid（必填）")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("provider")
 	return cmd
 }
@@ -125,7 +122,6 @@ func newTPDeleteCmd() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&token, "token", "", "租户管理会话令牌（必填）")
 	cmd.Flags().StringVar(&uuid, "provider", "", "提供方 uuid（必填）")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("provider")
 	return cmd
 }

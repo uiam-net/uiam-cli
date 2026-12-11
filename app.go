@@ -1,9 +1,13 @@
 package main
 
 import (
+	"context"
 	"fmt"
+	"strings"
 
-	"code.zhenbei.tech/uiam/sdk-go/iam"
+	uiam "code.zhenbei.tech/uiam/sdk-go"
+	iam "code.zhenbei.tech/uiam/sdk-go/iam"
+	rest "code.zhenbei.tech/uiam/sdk-go/rest"
 
 	"github.com/spf13/cobra"
 )
@@ -47,40 +51,80 @@ func newAppCreateCmd() *cobra.Command {
 	cmd.Flags().StringSliceVar(&grants, "grant", nil, "grant 类型（可多次）")
 	cmd.Flags().StringSliceVar(&scopes, "scope", nil, "scope（可多次）")
 	cmd.Flags().StringVar(&authMethod, "token-endpoint-auth-method", "", "缺省 client_secret_basic")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("code")
 	_ = cmd.MarkFlagRequired("name")
 	return cmd
 }
 
 func newAppSetRolesCmd() *cobra.Command {
-	var token, app string
+	var token, space string
 	var roles []string
 	cmd := &cobra.Command{
 		Use:   "set-roles",
 		Short: "SA/MACHINE 角色全量替换（机器授权唯一管理入口，下次 M2M 请求生效）",
+		Long: `--role 可多次；每项收角色 uuid 或角色 code（非 uuid 形状按 code 反查，
+内置角色直接写 code：system_admin / tenant_provisioner / tenant_admin）。
+code 反查走 GET /admv1/roles（空间级资源）：--space 提供 X-Space-Id 上下文，
+内置角色一般在对应租户的 system/staff 空间下可见。`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := requireToken(token, "app set-roles"); err != nil {
 				return err
 			}
-			c, err := newClient(token)
+			var extra []string
+			if space != "" {
+				extra = []string{"X-Space-Id", space}
+			}
+			c, err := newClient(token, extra...)
 			if err != nil {
 				return err
 			}
-			resp, err := c.Admin.ReplaceApplicationRoles(cmd.Context(), app, roles)
+			ids := make([]string, 0, len(roles))
+			for _, ref := range roles {
+				id, err := resolveRoleRef(cmd.Context(), c, ref)
+				if err != nil {
+					return err
+				}
+				ids = append(ids, id)
+			}
+			resp, err := c.Admin.ReplaceApplicationRoles(cmd.Context(), appUUIDFlag, ids)
 			if err != nil {
-				return fmt.Errorf("app set-roles: %w", err)
+				return fmtError("app set-roles", err)
 			}
 			return emit(resp)
 		},
 	}
-	cmd.Flags().StringVar(&token, "token", "", "管理会话令牌（必填）")
-	cmd.Flags().StringVar(&app, "app", "", "应用 uuid（必填）")
-	cmd.Flags().StringSliceVar(&roles, "role", nil, "角色 uuid（可多次；全量替换语义）")
-	_ = cmd.MarkFlagRequired("token")
+	cmd.Flags().StringVar(&token, "token", "", "管理会话令牌")
+	cmd.Flags().StringVar(&appUUIDFlag, "app", "", "应用 uuid（必填）")
+	cmd.Flags().StringArrayVar(&roles, "role", nil, "角色 uuid 或 code（可多次，必填≥1）")
+	cmd.Flags().StringVar(&space, "space", "", "空间 uuid（code 反查时的 X-Space-Id 上下文）")
 	_ = cmd.MarkFlagRequired("app")
 	_ = cmd.MarkFlagRequired("role")
 	return cmd
+}
+
+var appUUIDFlag string
+
+// resolveRoleRef 把 --role 的引用解析为角色 uuid：uuid 形状直返；否则按
+// code 反查（内置角色的 uuid 是种子实现细节，code 才是业务契约）。
+func resolveRoleRef(ctx context.Context, c *uiam.Client, ref string) (string, error) {
+	if uuidShape.MatchString(ref) {
+		return ref, nil
+	}
+	if ref == "" || strings.ContainsAny(ref, " ") {
+		return "", fmt.Errorf("角色引用无效: %q", ref)
+	}
+	page, err := c.Admin.Roles(ctx, rest.PageQuery{Filter: "code==" + ref, Size: 5})
+	if err != nil {
+		return "", fmtError("resolve role "+ref, err)
+	}
+	switch len(page.Data) {
+	case 1:
+		return page.Data[0].ID, nil
+	case 0:
+		return "", fmt.Errorf("角色 code=%q 不存在（--role 收 uuid 或 code）", ref)
+	default:
+		return "", fmt.Errorf("角色 code=%q 命中 %d 条（跨空间同码？请改用 uuid）", ref, len(page.Data))
+	}
 }
 
 func newAppResetSecretCmd() *cobra.Command {
@@ -105,7 +149,6 @@ func newAppResetSecretCmd() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&token, "token", "", "管理会话令牌（必填）")
 	cmd.Flags().StringVar(&app, "app", "", "应用 uuid（必填）")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("app")
 	return cmd
 }
@@ -146,7 +189,6 @@ func newAppLifecycleCmd(action, short string) *cobra.Command {
 	}
 	cmd.Flags().StringVar(&token, "token", "", "管理会话令牌（必填）")
 	cmd.Flags().StringVar(&app, "app", "", "应用 uuid（必填）")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("app")
 	return cmd
 }
@@ -173,7 +215,6 @@ func newAppTokensCmd() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&token, "token", "", "管理会话令牌（必填）")
 	cmd.Flags().StringVar(&app, "app", "", "应用 uuid（必填）")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("app")
 	return cmd
 }
@@ -199,7 +240,6 @@ func newAppRevokeTokensCmd() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&token, "token", "", "管理会话令牌（必填）")
 	cmd.Flags().StringVar(&app, "app", "", "应用 uuid（必填）")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("app")
 	return cmd
 }

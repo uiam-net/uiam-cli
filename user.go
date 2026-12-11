@@ -40,7 +40,6 @@ func newUserPermissionsCmd() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&token, "token", "", "被测会话令牌（必填）")
 	cmd.Flags().StringVar(&space, "space", "", "空间 uuid（X-Space-Id，真实服务端必需）")
-	_ = cmd.MarkFlagRequired("token")
 	return cmd
 }
 
@@ -79,7 +78,6 @@ func newUserLifecycleCmd(action, short string) *cobra.Command {
 	cmd.Flags().StringVar(&token, "token", "", "管理会话令牌（必填）")
 	cmd.Flags().StringVar(&user, "user", "", "membership uuid（必填）")
 	cmd.Flags().StringVar(&tenant, "tenant", "", "租户 code（X-Tenant-Code，跨租户管理时必填）")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("user")
 	return cmd
 }
@@ -119,7 +117,6 @@ func newUserImportCmd() *cobra.Command {
 	cmd.Flags().StringVar(&displayName, "display-name", "", "显示名")
 	cmd.Flags().StringVar(&password, "password", "", "初始密码（可选）")
 	cmd.Flags().StringVar(&space, "space", "", "空间 uuid（X-Space-Id；缺省回落租户 default 空间）")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("username")
 	_ = cmd.MarkFlagRequired("external-id")
 	return cmd
@@ -147,7 +144,6 @@ func newUserResetPasswordCmd() *cobra.Command {
 	cmd.Flags().StringVar(&token, "token", "", "租户管理会话令牌（必填）")
 	cmd.Flags().StringVar(&user, "user", "", "membership uuid（必填）")
 	cmd.Flags().StringVar(&newPassword, "new-password", "", "新密码（必填，6-100）")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("user")
 	_ = cmd.MarkFlagRequired("new-password")
 	return cmd

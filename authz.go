@@ -40,7 +40,6 @@ func newAuthzDecideCmd() *cobra.Command {
 	cmd.Flags().StringVar(&action, "action", "", "动作/权限码（必填）")
 	cmd.Flags().StringVar(&resourceType, "resource-type", "api", "资源类型（默认 api）")
 	cmd.Flags().StringVar(&resourceUUID, "resource", "", "资源 uuid（动作级检查可省略）")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("action")
 	return cmd
 }

@@ -34,7 +34,6 @@ func newSessionListCmd() *cobra.Command {
 	cmd.Flags().StringVar(&token, "token", "", "会话令牌（必填）")
 	cmd.Flags().Int64Var(&page, "page", 1, "页码（1 起）")
 	cmd.Flags().Int64Var(&size, "size", 20, "页大小")
-	_ = cmd.MarkFlagRequired("token")
 	return cmd
 }
 
@@ -59,7 +58,6 @@ func newSessionRevokeCmd() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&token, "token", "", "会话令牌（必填）")
 	cmd.Flags().StringVar(&session, "session", "", "会话 id（必填）")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("session")
 	return cmd
 }

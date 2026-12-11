@@ -149,7 +149,6 @@ func newLogoutCmd() *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&token, "token", "", "会话令牌（必填）")
-	_ = cmd.MarkFlagRequired("token")
 	return cmd
 }
 
@@ -174,6 +173,5 @@ func newLogoutAllCmd() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&token, "token", "", "会话令牌（必填）")
 	cmd.Flags().StringVar(&user, "user", "", "目标用户 id（空 = 当前用户）")
-	_ = cmd.MarkFlagRequired("token")
 	return cmd
 }

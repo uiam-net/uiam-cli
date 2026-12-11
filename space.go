@@ -46,7 +46,6 @@ X-Tenant-Id 参与绑定校验——与 JWT 租户不符即 403 tenant_mismatch�
 	cmd.Flags().StringVar(&token, "token", "", "管理会话令牌（必填）")
 	cmd.Flags().StringVar(&tenant, "tenant", "", "租户 code（X-Tenant-Code；/admv1 上不重定域）")
 	cmd.Flags().StringVar(&tenantUUID, "tenant-id", "", "租户 uuid（X-Tenant-Id；与 JWT 租户不符 → 403）")
-	_ = cmd.MarkFlagRequired("token")
 	return cmd
 }
 
@@ -78,7 +77,6 @@ func newSpaceCreateCmd() *cobra.Command {
 	cmd.Flags().StringVar(&mode, "mode", "eiam", "认证模式：eiam | ciam")
 	cmd.Flags().StringVar(&description, "description", "", "描述")
 	cmd.Flags().StringVar(&tier, "tier", "tenant", "分级：system/tenant/workspace/resource")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("code")
 	_ = cmd.MarkFlagRequired("name")
 	return cmd

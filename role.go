@@ -43,7 +43,6 @@ func newRoleCreateCmd() *cobra.Command {
 	cmd.Flags().StringVar(&code, "code", "", "角色 code（必填）")
 	cmd.Flags().StringVar(&name, "name", "", "角色名（必填）")
 	cmd.Flags().StringSliceVar(&perms, "perm", nil, "权限 uuid（可多次，随建绑定）")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("space")
 	_ = cmd.MarkFlagRequired("code")
 	_ = cmd.MarkFlagRequired("name")
@@ -74,7 +73,6 @@ func newRoleSetPermsCmd() *cobra.Command {
 	cmd.Flags().StringVar(&role, "role", "", "角色 uuid（必填）")
 	cmd.Flags().StringVar(&tenant, "tenant", "", "租户 code（X-Tenant-Code）")
 	cmd.Flags().StringSliceVar(&perms, "perm", nil, "权限 uuid（可多次，全量替换语义）")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("role")
 	_ = cmd.MarkFlagRequired("perm")
 	return cmd
@@ -105,7 +103,6 @@ func newRoleAddUsersCmd() *cobra.Command {
 	cmd.Flags().StringVar(&role, "role", "", "角色 uuid（必填）")
 	cmd.Flags().StringVar(&tenant, "tenant", "", "租户 code（X-Tenant-Code）")
 	cmd.Flags().StringSliceVar(&users, "user", nil, "membership uuid（可多次）")
-	_ = cmd.MarkFlagRequired("token")
 	_ = cmd.MarkFlagRequired("role")
 	_ = cmd.MarkFlagRequired("user")
 	return cmd
