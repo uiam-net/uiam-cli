@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"fmt"
@@ -11,7 +11,33 @@ import (
 
 func newAuthCmd() *cobra.Command {
 	cmd := &cobra.Command{Use: "auth", Short: "认证与令牌"}
-	cmd.AddCommand(newLoginCmd(), newMachineTokenCmd(), newSwitchContextCmd(), newRefreshCmd(), newLogoutCmd(), newLogoutAllCmd())
+	cmd.AddCommand(newLoginCmd(), newRefreshCmd(), newLogoutCmd(), newLogoutAllCmd())
+	return cmd
+}
+
+// newMeCmd 用户 CLI 专属：GET /v1/auth/me（当前登录者身份快照）。
+func newMeCmd() *cobra.Command {
+	var token string
+	cmd := &cobra.Command{
+		Use:   "me",
+		Short: "我是谁（当前会话的用户身份快照）",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := requireToken(token, "auth me"); err != nil {
+				return err
+			}
+			c, err := newClient(token)
+			if err != nil {
+				return err
+			}
+			resp, err := c.Auth.Me(cmd.Context())
+			if err != nil {
+				return fmtError("auth me", err)
+			}
+			return emit(resp)
+		},
+	}
+	cmd.Flags().StringVar(&token, "token", "", "会话令牌（必填）")
+	_ = cmd.MarkFlagRequired("token")
 	return cmd
 }
 
