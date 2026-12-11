@@ -21,14 +21,14 @@ func newWebhookCreateCmd() *cobra.Command {
 		Use:   "create",
 		Short: "建订阅（secret 只在请求中出现，响应只回 has_secret）",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireToken(token, "webhook create"); err != nil {
+			if err := requireTokenOrMachine(token, "webhook create"); err != nil {
 				return err
 			}
-			c, err := newClient(token)
+			c, err := newAdminManaged(cmd.Context(), token)
 			if err != nil {
 				return err
 			}
-			resp, err := c.Management.Webhooks.Create(cmd.Context(), &management.SaveWebhookRequest{
+			resp, err := c.Tenant.Webhooks.Create(cmd.Context(), &management.SaveWebhookRequest{
 				Name: name, URL: urlStr, Events: events, Secret: secret, ContentType: contentType,
 			})
 			if err != nil {
@@ -55,14 +55,14 @@ func newWebhookListCmd() *cobra.Command {
 		Use:   "list",
 		Short: "订阅分页列表",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireToken(token, "webhook list"); err != nil {
+			if err := requireTokenOrMachine(token, "webhook list"); err != nil {
 				return err
 			}
-			c, err := newClient(token)
+			c, err := newAdminManaged(cmd.Context(), token)
 			if err != nil {
 				return err
 			}
-			resp, err := c.Management.Webhooks.List(cmd.Context(), rest.PageQuery{Size: 100})
+			resp, err := c.Tenant.Webhooks.List(cmd.Context(), rest.PageQuery{Size: 100})
 			if err != nil {
 				return fmtError("webhook list", err)
 			}
@@ -80,14 +80,14 @@ func newWebhookToggleCmd() *cobra.Command {
 		Use:   "toggle",
 		Short: "启用/禁用订阅",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireToken(token, "webhook toggle"); err != nil {
+			if err := requireTokenOrMachine(token, "webhook toggle"); err != nil {
 				return err
 			}
-			c, err := newClient(token)
+			c, err := newAdminManaged(cmd.Context(), token)
 			if err != nil {
 				return err
 			}
-			resp, err := c.Management.Webhooks.Toggle(cmd.Context(), id, enabled)
+			resp, err := c.Tenant.Webhooks.Toggle(cmd.Context(), id, enabled)
 			if err != nil {
 				return fmtError("webhook toggle", err)
 			}
@@ -107,14 +107,14 @@ func newWebhookDeliveriesCmd() *cobra.Command {
 		Use:   "deliveries",
 		Short: "投递记录（分页）",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireToken(token, "webhook deliveries"); err != nil {
+			if err := requireTokenOrMachine(token, "webhook deliveries"); err != nil {
 				return err
 			}
-			c, err := newClient(token)
+			c, err := newAdminManaged(cmd.Context(), token)
 			if err != nil {
 				return err
 			}
-			resp, err := c.Management.Webhooks.Deliveries(cmd.Context(), id, rest.PageQuery{Size: 50})
+			resp, err := c.Tenant.Webhooks.Deliveries(cmd.Context(), id, rest.PageQuery{Size: 50})
 			if err != nil {
 				return fmtError("webhook deliveries", err)
 			}
@@ -133,14 +133,14 @@ func newWebhookDeleteCmd() *cobra.Command {
 		Use:   "delete",
 		Short: "删除订阅（204）",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireToken(token, "webhook delete"); err != nil {
+			if err := requireTokenOrMachine(token, "webhook delete"); err != nil {
 				return err
 			}
-			c, err := newClient(token)
+			c, err := newAdminManaged(cmd.Context(), token)
 			if err != nil {
 				return err
 			}
-			if err := c.Management.Webhooks.Delete(cmd.Context(), id); err != nil {
+			if err := c.Tenant.Webhooks.Delete(cmd.Context(), id); err != nil {
 				return fmtError("webhook delete", err)
 			}
 			return emit(map[string]any{"webhook": id, "deleted": true})

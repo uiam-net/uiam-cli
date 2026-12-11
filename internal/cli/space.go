@@ -22,7 +22,7 @@ func newSpaceListCmd() *cobra.Command {
 /admv1/** 的可信源是 JWT tenant_id；X-Tenant-Code 不参与该面（不重定域），
 X-Tenant-Id 参与绑定校验——与 JWT 租户不符即 403 tenant_mismatch。`,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireToken(token, "space list"); err != nil {
+			if err := requireTokenOrMachine(token, "space list"); err != nil {
 				return err
 			}
 			var extra []string
@@ -32,11 +32,11 @@ X-Tenant-Id 参与绑定校验——与 JWT 租户不符即 403 tenant_mismatch�
 			if tenantUUID != "" {
 				extra = append(extra, "X-Tenant-Id", tenantUUID)
 			}
-			c, err := newClient(token, extra...)
+			c, err := newAdminManaged(cmd.Context(), token, extra...)
 			if err != nil {
 				return err
 			}
-			resp, err := c.Management.Spaces.List(cmd.Context(), rest.PageQuery{Size: 100})
+			resp, err := c.Tenant.Spaces.List(cmd.Context(), rest.PageQuery{Size: 100})
 			if err != nil {
 				return fmtError("space list", err)
 			}
@@ -55,14 +55,14 @@ func newSpaceCreateCmd() *cobra.Command {
 		Use:   "create",
 		Short: "创建空间（tier 为创建期属性；无 tier 变更端点）",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireToken(token, "space create"); err != nil {
+			if err := requireTokenOrMachine(token, "space create"); err != nil {
 				return err
 			}
-			c, err := newClient(token)
+			c, err := newAdminManaged(cmd.Context(), token)
 			if err != nil {
 				return err
 			}
-			resp, err := c.Management.Spaces.Create(cmd.Context(), &management.SpaceCreateRequest{
+			resp, err := c.Tenant.Spaces.Create(cmd.Context(), &management.SpaceCreateRequest{
 				Code: code, Name: name, Mode: mode, Description: description, Tier: tier,
 			})
 			if err != nil {

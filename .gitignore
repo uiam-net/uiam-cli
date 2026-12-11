@@ -1,2 +1,6 @@
-uiam
+/uiam
+/uiamctl
+/cli
 *.test
+go.work
+go.work.sum

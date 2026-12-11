@@ -21,14 +21,14 @@ func newRoleCreateCmd() *cobra.Command {
 		Use:   "create",
 		Short: "创建角色（X-Space-Id 定空间；可随建绑权限 uuid）",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireToken(token, "role create"); err != nil {
+			if err := requireTokenOrMachine(token, "role create"); err != nil {
 				return err
 			}
-			c, err := newClient(token, "X-Tenant-Code", tenant)
+			c, err := newAdminManaged(cmd.Context(), token, "X-Tenant-Code", tenant)
 			if err != nil {
 				return err
 			}
-			resp, err := c.Management.Roles.Create(cmd.Context(), space, &management.AdminRoleCreateRequest{
+			resp, err := c.Tenant.Roles.Create(cmd.Context(), space, &management.AdminRoleCreateRequest{
 				Code: code, Name: name, PermissionIDs: perms,
 			})
 			if err != nil {
@@ -56,14 +56,14 @@ func newRoleSetPermsCmd() *cobra.Command {
 		Use:   "set-perms",
 		Short: "覆盖式绑定角色权限（permission_ids 全量替换）",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireToken(token, "role set-perms"); err != nil {
+			if err := requireTokenOrMachine(token, "role set-perms"); err != nil {
 				return err
 			}
-			c, err := newClient(token, "X-Tenant-Code", tenant)
+			c, err := newAdminManaged(cmd.Context(), token, "X-Tenant-Code", tenant)
 			if err != nil {
 				return err
 			}
-			if err := c.Management.Roles.AssignPermissions(cmd.Context(), role, perms); err != nil {
+			if err := c.Tenant.Roles.AssignPermissions(cmd.Context(), role, perms); err != nil {
 				return fmt.Errorf("role set-perms: %w", err)
 			}
 			return emit(map[string]any{"role": role, "permission_ids": perms, "replaced": true})
@@ -85,14 +85,14 @@ func newRoleAddUsersCmd() *cobra.Command {
 		Use:   "add-users",
 		Short: "增量绑定用户（user_ids 为 membership uuid）",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireToken(token, "role add-users"); err != nil {
+			if err := requireTokenOrMachine(token, "role add-users"); err != nil {
 				return err
 			}
-			c, err := newClient(token, "X-Tenant-Code", tenant)
+			c, err := newAdminManaged(cmd.Context(), token, "X-Tenant-Code", tenant)
 			if err != nil {
 				return err
 			}
-			count, err := c.Management.Roles.AddUsers(cmd.Context(), role, users)
+			count, err := c.Tenant.Roles.AddUsers(cmd.Context(), role, users)
 			if err != nil {
 				return fmt.Errorf("role add-users: %w", err)
 			}

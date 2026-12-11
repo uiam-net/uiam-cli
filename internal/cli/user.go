@@ -20,22 +20,7 @@ func newUserPermissionsCmd() *cobra.Command {
 		Use:   "permissions",
 		Short: "当前身份的权限列表（GET /v1/user/permissions；scope 角色吸收 + 显式绑定并集）",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireToken(token, "user permissions"); err != nil {
-				return err
-			}
-			c, err := newClient(token, "X-Space-Id", space)
-			if err != nil {
-				return err
-			}
-			perms, err := c.Account.Overview.Permissions(cmd.Context())
-			if err != nil {
-				return fmt.Errorf("user permissions: %w", err)
-			}
-			codes := make([]string, 0, len(perms))
-			for _, p := range perms {
-				codes = append(codes, p.Code)
-			}
-			return emit(map[string]any{"count": len(codes), "codes": codes})
+			return runPermissionsList(cmd.Context(), token, space)
 		},
 	}
 	cmd.Flags().StringVar(&token, "token", "", "被测会话令牌（必填）")
@@ -57,17 +42,17 @@ func newUserLifecycleCmd(action, short string) *cobra.Command {
 		Use:   action,
 		Short: short,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireToken(token, "user "+action); err != nil {
+			if err := requireTokenOrMachine(token, "user "+action); err != nil {
 				return err
 			}
-			c, err := newClient(token, "X-Tenant-Code", tenant)
+			c, err := newAdminManaged(cmd.Context(), token, "X-Tenant-Code", tenant)
 			if err != nil {
 				return err
 			}
 			if action == "suspend" {
-				err = c.Management.Users.Suspend(cmd.Context(), user)
+				err = c.Tenant.Users.Suspend(cmd.Context(), user)
 			} else {
-				err = c.Management.Users.Activate(cmd.Context(), user)
+				err = c.Tenant.Users.Activate(cmd.Context(), user)
 			}
 			if err != nil {
 				return fmt.Errorf("user %s: %w", action, err)
@@ -88,18 +73,18 @@ func newUserImportCmd() *cobra.Command {
 		Use:   "import",
 		Short: "存量用户导入（POST /admv1/users/batch 单条；幂等键 external_id）",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireToken(token, "user import"); err != nil {
+			if err := requireTokenOrMachine(token, "user import"); err != nil {
 				return err
 			}
 			var extra []string
 			if space != "" {
 				extra = []string{"X-Space-Id", space}
 			}
-			c, err := newClient(token, extra...)
+			c, err := newAdminManaged(cmd.Context(), token, extra...)
 			if err != nil {
 				return err
 			}
-			resp, err := c.Management.Users.BatchImport(cmd.Context(), &management.BatchImportUsersRequest{
+			resp, err := c.Tenant.Users.BatchImport(cmd.Context(), &management.BatchImportUsersRequest{
 				Users: []management.BatchImportUserRequest{{
 					Username: username, ExternalID: externalID,
 					DisplayName: displayName, Password: password,
@@ -128,14 +113,14 @@ func newUserResetPasswordCmd() *cobra.Command {
 		Use:   "reset-password",
 		Short: "管理员重置用户密码（无密码凭证行时新建；200 无响应体）",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireToken(token, "user reset-password"); err != nil {
+			if err := requireTokenOrMachine(token, "user reset-password"); err != nil {
 				return err
 			}
-			c, err := newClient(token)
+			c, err := newAdminManaged(cmd.Context(), token)
 			if err != nil {
 				return err
 			}
-			if err := c.Management.Users.ResetPassword(cmd.Context(), user, newPassword); err != nil {
+			if err := c.Tenant.Users.ResetPassword(cmd.Context(), user, newPassword); err != nil {
 				return fmtError("user reset-password", err)
 			}
 			return emit(map[string]any{"user": user, "reset": true})

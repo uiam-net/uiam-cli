@@ -20,11 +20,11 @@ func newSessionListCmd() *cobra.Command {
 			if err := requireToken(token, "sessions list"); err != nil {
 				return err
 			}
-			c, err := newClient(token)
+			c, err := newUserClient(cmd.Context(), token)
 			if err != nil {
 				return err
 			}
-			resp, err := c.Account.Sessions.List(cmd.Context(), page, size)
+			resp, err := c.Sessions.List(cmd.Context(), page, size)
 			if err != nil {
 				return fmtError("sessions list", err)
 			}
@@ -46,11 +46,11 @@ func newSessionRevokeCmd() *cobra.Command {
 			if err := requireToken(token, "sessions revoke"); err != nil {
 				return err
 			}
-			c, err := newClient(token)
+			c, err := newUserClient(cmd.Context(), token)
 			if err != nil {
 				return err
 			}
-			if err := c.Account.Sessions.Revoke(cmd.Context(), session); err != nil {
+			if err := c.Sessions.Revoke(cmd.Context(), session); err != nil {
 				return fmtError("sessions revoke", err)
 			}
 			return emit(map[string]any{"session": session, "revoked": true})

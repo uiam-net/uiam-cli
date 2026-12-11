@@ -20,10 +20,10 @@ func newProvisionTenantCmd() *cobra.Command {
 		Use:   "tenant",
 		Short: "开通租户（幂等键=code；admin 节建管理员；空间缺省 staff+portal）",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireToken(token, "provision tenant"); err != nil {
+			if err := requireTokenOrMachine(token, "provision tenant"); err != nil {
 				return err
 			}
-			c, err := newClient(token)
+			c, err := newAdminManaged(cmd.Context(), token)
 			if err != nil {
 				return err
 			}
@@ -71,7 +71,7 @@ func newProvisionProbeCmd() *cobra.Command {
 			if token == "" {
 				return fmt.Errorf("provision probe requires --token")
 			}
-			c, err := newClient("")
+			c, err := newAdminSession(cmd.Context(), "")
 			if err != nil {
 				return err
 			}
@@ -95,10 +95,10 @@ func newProvisionBindAdminCmd() *cobra.Command {
 		Use:   "bind-admin",
 		Short: "补绑企业管理员（admin 节 LATER 模式的后续补绑通道）",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireToken(token, "provision bind-admin"); err != nil {
+			if err := requireTokenOrMachine(token, "provision bind-admin"); err != nil {
 				return err
 			}
-			c, err := newClient(token)
+			c, err := newAdminManaged(cmd.Context(), token)
 			if err != nil {
 				return err
 			}

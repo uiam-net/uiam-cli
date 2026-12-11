@@ -19,15 +19,15 @@ func newTPCreateCmd() *cobra.Command {
 		Use:   "create",
 		Short: "登记工具提供方（provider_type: native_dual_mode/legacy_bridge/outbound_gateway）",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireToken(token, "tool-provider create"); err != nil {
+			if err := requireTokenOrMachine(token, "tool-provider create"); err != nil {
 				return err
 			}
-			c, err := newClient(token)
+			c, err := newToolProvidersClient(cmd.Context(), token)
 			if err != nil {
 				return err
 			}
 			pep := createPEP
-			resp, err := c.Agent.ToolProviders.Create(cmd.Context(), &agent.ToolProviderCreateRequest{
+			resp, err := c.Create(cmd.Context(), &agent.ToolProviderCreateRequest{
 				Code: code, DisplayName: displayName, ProviderType: providerType,
 				ResourceIndicator: resourceIndicator, RESTBaseURL: restBaseURL,
 				CreatePEPApplication: &pep,
@@ -57,14 +57,14 @@ func newTPListCmd() *cobra.Command {
 		Use:   "list",
 		Short: "工具提供方分页列表",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireToken(token, "tool-provider list"); err != nil {
+			if err := requireTokenOrMachine(token, "tool-provider list"); err != nil {
 				return err
 			}
-			c, err := newClient(token)
+			c, err := newToolProvidersClient(cmd.Context(), token)
 			if err != nil {
 				return err
 			}
-			resp, err := c.Agent.ToolProviders.List(cmd.Context(), agent.ToolProviderListQuery{Size: 100})
+			resp, err := c.List(cmd.Context(), agent.ToolProviderListQuery{Size: 100})
 			if err != nil {
 				return fmtError("tool-provider list", err)
 			}
@@ -81,14 +81,14 @@ func newTPRotateSecretCmd() *cobra.Command {
 		Use:   "rotate-secret",
 		Short: "轮换 PEP client_secret（新 secret 仅本次响应可见）",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireToken(token, "tool-provider rotate-secret"); err != nil {
+			if err := requireTokenOrMachine(token, "tool-provider rotate-secret"); err != nil {
 				return err
 			}
-			c, err := newClient(token)
+			c, err := newToolProvidersClient(cmd.Context(), token)
 			if err != nil {
 				return err
 			}
-			resp, err := c.Agent.ToolProviders.RotateSecret(cmd.Context(), uuid)
+			resp, err := c.RotateSecret(cmd.Context(), uuid)
 			if err != nil {
 				return fmtError("tool-provider rotate-secret", err)
 			}
@@ -107,14 +107,14 @@ func newTPDeleteCmd() *cobra.Command {
 		Use:   "delete",
 		Short: "删除工具提供方",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireToken(token, "tool-provider delete"); err != nil {
+			if err := requireTokenOrMachine(token, "tool-provider delete"); err != nil {
 				return err
 			}
-			c, err := newClient(token)
+			c, err := newToolProvidersClient(cmd.Context(), token)
 			if err != nil {
 				return err
 			}
-			if err := c.Agent.ToolProviders.Delete(cmd.Context(), uuid); err != nil {
+			if err := c.Delete(cmd.Context(), uuid); err != nil {
 				return fmtError("tool-provider delete", err)
 			}
 			return emit(map[string]any{"provider": uuid, "deleted": true})
